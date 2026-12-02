@@ -1,13 +1,20 @@
-# Rakshak 0.1.1v manual testing
+# Rakshak 0.1.1v with built-in Tailscale · Manual testing
 
 **Sab rows pending hain.** Build compilation aur package signature checks alag hain. Is sheet mein device, OS version, KDE Connect version, network mode, expected result, actual result aur Pass/Fail record karo. Clipboard, keystrokes, private keys ya screen contents logs mein paste mat karo. Dummy text aur non-sensitive test windows use karo.
+
+## Install and identify the updated build
+
+Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.1/Rakshak-0.1.1v-macOS-arm64.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Dono releases ka display version `0.1.1v` hai. Updated build ki pehchaan **Settings → Private network inside Rakshak** section se karo.
 
 ## Setup
 
 1. **Mac A** aur **Mac B** par original KDE Connect quit karo, phir dono par same Rakshak build open karo. Phone par official KDE Connect use karo. App icon Finder, Dock aur menu bar mein verify karo. Light/Dark Mode aur app version bhi check karo.
 2. Pehle same Wi-Fi par pair karo. Dono devices par displayed pairing verification match honi chahiye. Reject, accept, unpair aur pair again bhi verify karo.
-3. Mac A aur B dono par **Settings → Private network inside Rakshak → Connect private network** dabao. **Sign in to Tailscale** se browser approval complete karo aur dono Macs ko same tailnet mein approve karo. Dono par **Connected** aur apna alag private IP dikhega. Doosra Mac select karke **Discover selected device** dabao aur **Devices** mein KDE pairing complete karo. Phone wale run ke liye phone par official Tailscale se same tailnet join karo aur stock KDE Connect mein Mac ka Rakshak private IP add karo.
-4. **Permission test** ke liye Mac receiving side par Accessibility aur Screen Recording alag grant/revoke karo. System Settings prompt se daemon identify karo. Testing ke baad grants aur sessions apni preference par restore karo.
+3. **Mac A** par **Settings → Private network inside Rakshak → Connect private network** dabao. **Sign in to Tailscale** se browser approval complete karo. Rakshak mein wapas aakar **Connected** aur Mac A ka private IP dekho.
+4. **Mac B** par wahi steps karo aur browser mein **same tailnet** join karo. Organization approval lage toh dono nodes approve hone ke baad aage badho.
+5. Alag Wi-Fi wale run mein dono Macs par **Settings → Connection → Network mode → Private network** select karo. **Mac A** par **Private network device** se Mac B chuno aur **Discover selected device** dabao. Phir **Devices** mein Mac B kholo. Agar pair pending hai, verification code match karke accept karo. Fresh pairing test ke liye pehle existing pairing remove karo. **Connected via Private Network** dikhna chahiye.
+6. Phone wale mobile-data run mein phone par official Tailscale se same tailnet join karo. Stock KDE Connect mein Mac ke Rakshak ka private IPv4 manually add karo, agar phone app woh option deta hai.
+7. **Permission test** ke liye Mac receiving side par Accessibility aur Screen Recording alag grant/revoke karo. System Settings prompt se daemon identify karo. Testing ke baad grants aur sessions apni preference par restore karo.
 
 ## Network scenarios
 
@@ -27,7 +34,8 @@
 
 - Run with the standalone Tailscale Mac app quit or absent on both Macs. Verify that Connect, browser approval, node status, and peer selection work from Rakshak.
 - Approve one node and leave the other in sign-in or administrator approval. Expect no private pairing until both are connected and tailnet policy permits access.
-- Quit or click Disconnect on Mac B during a transfer. B should go offline, and reconnect should reuse the sign-in. Sign out, then confirm a new browser sign-in is needed.
+- Mac B par **Disconnect private network** ya **Quit** use karo jab transfer chal raha ho. Verify karo ki private link aur transfer end ho jaate hain. **Connect private network** se dobara connect karke saved sign-in check karo.
+- **Sign out of Tailscale** dabao aur verify karo ki next connect par browser sign-in phir maanga jaata hai. Invalid ya expired browser approval par Rakshak connected nahi dikhna chahiye.
 - Transfer ordinary files and text both ways over the embedded path, then try clipboard, remote input and screen sharing. Disconnect and repeat on LAN to check the original path.
 
 ## Clipboard
@@ -57,6 +65,6 @@
 - Verify name and pairing migration, notifications, battery status, connection status, file/text share, supported plugin actions, background operation when the window closes, visible menu controls, Launch at Login, and complete communication shutdown on Quit.
 - Check that failed/malformed packets in the existing upstream tests are rejected. Verify stale or revoked devices cannot perform sensitive actions. Use dummy text and inspect logs for clipboard content, key content, or screen data.
 - Optional CLI suite you can run after the Craft build. From the build directory shown by Craft, run `ctest --output-on-failure` and record the results. Some upstream cases expect a usable Qt and D-Bus environment.
-- Measure app launch time, idle CPU, and memory in Activity Monitor or with `ps -o pid,%cpu,rss,etime -p PID`. Capture a one-minute idle sample for both Rakshak processes.
+- Measure app launch time, idle CPU, and memory in Activity Monitor or with `ps -o pid,%cpu,rss,etime -p PID`. Capture a one-minute idle sample with LAN only, then with the built-in private network active. Include the `rakshak-tailnet` helper in the private-network run.
 - Record 10 clipboard transfers on LAN and 10 on Private using synchronized capture or two screens in one recording. Note median, slowest sample, any failed transfers, and whether the phone needed Send Clipboard.
 - Record LAN/Private reconnection time and, while sharing a nonsensitive animated window, note selected vs observed FPS, visual delay, dropped/stalled frames, and host/viewer CPU and memory. Leave every unmeasured result blank.

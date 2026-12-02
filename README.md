@@ -1,90 +1,66 @@
-# Rakshak 0.1.1v for macOS
+<p align="center">
+  <img src="icons/macos/AppIcon.appiconset/Rakshak-256.png" width="144" height="144" alt="Orange Rakshak app icon">
+</p>
 
-Rakshak extends KDE Connect with private-network discovery, independent clipboard and input permissions, and consent-based Mac-to-Mac screen sharing. The first release targets Apple Silicon.
+<h1 align="center">Rakshak 0.1.1v NST</h1>
 
-- [Installation, configuration, and build instructions](docs/rakshak/RELEASE.md)
-- [Manual device testing](docs/rakshak/MANUAL-QA.md)
+<p align="center">
+  <strong>Connect two Macs across Wi-Fi networks from one app.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.1"><strong>Download for Apple Silicon</strong></a>
+  · <a href="docs/rakshak/RELEASE.md">Setup and build</a>
+  · <a href="docs/rakshak/MANUAL-QA.md">Manual QA</a>
+</p>
+
+Rakshak is a macOS fork of KDE Connect with Tailscale built in for Rakshak traffic. Share text and files, sync your system clipboard, and request to view or control a paired Mac with its owner’s permission. Use the same Wi-Fi network or connect through an authorized Tailscale tailnet.
+
+## Get the app
+
+Open the [0.1.1v release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.1) while signed in to GitHub with access to this private repository. Choose the DMG for drag-and-drop installation or the ZIP for a copy of the app bundle. The build targets **Apple Silicon Macs running macOS 14.4+** and is signed ad hoc. See the release notes for installation and signature details.
+
+1. Quit KDE Connect or any older Rakshak instance. The apps share a device profile and services.
+2. Mount the DMG and drag **Rakshak.app** into **Applications**, or unzip the app and copy it there.
+3. Open **Rakshak** and choose **Open Rakshak** from its menu bar icon.
+
+## Pair two Macs on different Wi-Fi networks
+
+1. On both Macs, open **Settings → Private network inside Rakshak** and click **Connect private network**.
+2. Click **Sign in to Tailscale**. On first setup, approve both Macs in the browser under the same tailnet. Back in Rakshak, wait for **Connected**.
+3. Under **Private network device**, select the other Mac and click **Discover selected device**.
+4. Open **Devices**, choose the other Mac, and compare the pairing verification shown on both devices before accepting.
+5. Copy a short line on one Mac and paste it into TextEdit on the other with **⌘V**. For a deliberate private-route test, select **Private network** in **Settings → Connection → Network mode** on both Macs.
+
+Rakshak manages the Mac connection in the app. With **Auto**, an available LAN connection can take priority. For same-Wi-Fi pairing, use **Devices → Refresh**.
+
+## What works with each peer
+
+| Feature | Two Rakshak Macs | Rakshak and stock KDE Connect on Android |
+|---|---|---|
+| Pairing, text and files | LAN or built-in private network | LAN, or private network with Android’s own Tailscale client |
+| System clipboard | Bidirectional text with independent incoming and outgoing settings | Depends on Android and the installed app version. Try **Send Clipboard** where Android restricts background clipboard access |
+| Remote keyboard and mouse | Independent receiving permissions and macOS Accessibility approval | Stock remote-input features where supported by the phone app |
+| Screen sharing | Either Mac can request to view the other. The sharing Mac selects the display and approves each session | Available between Rakshak Macs |
+
+For a phone on mobile data, join the same tailnet with the official Tailscale Android app. In KDE Connect, add the Rakshak Mac’s private IPv4 manually if your version offers that option. Complete KDE Connect pairing separately.
+
+## Permissions and data
+
+- Private networking carries Rakshak traffic. Each Mac joins as its own Tailscale node and still requires KDE Connect pairing.
+- Keyboard and mouse access can be granted independently by the receiving Mac. An active session can be stopped from the device menu.
+- Screen sharing starts in view-only mode and requires local approval and Screen Recording permission. The viewer can show remote controls subject to the separate input grants.
+- Clipboard preferences are available globally and per device. Pasteboard protection depends on the markers supplied by the originating app.
+
+## Verification
+
+ARM64 compilation and packaging, the bundled Go helper’s `go vet`, app signature verification, and DMG integrity checks passed. Two-Mac testing on different Wi-Fi networks, stock Android interoperability, permission revocation, and performance measurements are scheduled in the manual checklist.
+
+- [Build report and verification status](docs/rakshak/BUILD-REPORT.md)
+- [Manual test matrix](docs/rakshak/MANUAL-QA.md)
 - [Architecture](docs/rakshak/ARCHITECTURE.md)
-- [REA baseline and phase review](docs/rakshak/BASELINE.md)
-- [Branding](docs/rakshak/branding.md)
+- [REA baseline and development phases](docs/rakshak/BASELINE.md)
 
-# KDE Connect - desktop app
+## Source and credits
 
-KDE Connect is a multi-platform app that allows your devices to communicate (eg: your phone and your computer).
-
-## (Some) Features
-- **Shared clipboard**: copy and paste between your phone and your computer (or any other device).
-- **Notification sync**: Read and reply to your Android notifications from the desktop.
-- **Share files and URLs** instantly from one device to another including some filesystem integration.
-- **Multimedia remote control**: Use your phone as a remote for Linux media players.
-- **Virtual touchpad**: Use your phone screen as your computer's touchpad and keyboard.
-- **Presentation remote**: Advance your presentation slides straight from your phone.
-- **Run Commands**: Run shell commands on your computer from your phone.
-- **Access SMS**: Read, send and reply to SMS and MMS from your computer.
-
-All this is done completely wirelessly, utilising TLS encryption.
-
-## Userbase wiki
-A user-focused wiki can be found on [KDE Userbase](https://userbase.kde.org/KDEConnect)
-
-## Supported platforms
-- Computers running Linux with Plasma, GNOME, elementary OS… any distro with Qt 6 support :)
-- Android, by installing the KDE Connect app from the [Play Store](https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp) or [F-Droid](https://f-droid.org/repository/browse/?fdid=org.kde.kdeconnect_tp).
-- iPhone and iPad, by installing from the [App Store](https://apps.apple.com/us/app/kde-connect/id1580245991)
-- Computers running Windows, by installing from the [Microsoft Store](https://apps.microsoft.com/store/detail/kde-connect/9N93MRMSXBF0)
-
-## How to install
-These instructions explain how to install KDE Connect on your computer. You will also need to install it on your Android device and pair them together in the app before using this application. The Android app repository can be found [here](https://invent.kde.org/network/kdeconnect-android)
-
-### On Linux
-Look in your distribution repo for a package called `kdeconnect-kde`,
-`kdeconnect-plasma`, just `kdeconnect` or `kde-connect`.
-If it's not there and you know how to build software from sources, you just
-found the repo :), instructions are
-[here](https://community.kde.org/KDEConnect#Linux_Desktop)
-
-### On Mac or Windows
-Platforms other than Linux are not officially supported, as there has yet to be an official release of KDE Connect for MacOS or Windows. However, most of the features have already been ported to windows so you can compile KDE Connect for Windows using [Craft](https://community.kde.org/Craft). It hasn't yet been completely tested on MacOS, contributions and feedback are welcome!
-
-### On BSD
-It should work, but no promises :)
-
-
-## How does it work?
-KDE Connect consists of a UI-agnostic "core" library that exposes a series of DBus interfaces, and several UI components that consume these DBus interfaces. This way, new UI components can be added to integrate better with specific platforms or desktops, without having to reimplement the protocol or any of the internals. The core KDE Connect library is also divided into 4 big blocks:
-
-- **LinkProviders**: Are in charge of discovering other KDE Connect-enabled devices in the network and establishing a Link to them.
-- **Devices**: Represent a remote device, abstracting the specific Link that is being used to reach it.
-- **NetworkPackets**: JSON-serializable and self-contained pieces of information to be sent by the plugins between devices.
-- **Plugins**: Independent pieces of code that implement a specific feature. Plugins will use NetworkPackets to exchange information through the network with other Plugins on a remote Device.
-
-The basic structure of a NetworkPacket is the following:
-
-```json
-{
-  "id": 123456789,
-  "type": "com.example.myplugin",
-  "body": {  },
-  "version": 5
-}
-```
-
-The content of the `"body"` section is defined by each Plugin. Hence, only the emitter and receiver plugins of a given packet type need agree on the contents of the body.
-
-NetworkPackets can also have binary data attached that can't be serialized to JSON. In this case, two new fields will be added:
-
-`"payloadSize"`: The size of the file, or -1 if it is a stream without known size.
-`"payloadTransferInfo"`: Another JSON object where the specific Link can add information so the Link in the remote end can establish a connection and receive the payload (eg: IP and port in a local network). It's up to the Link implementation to decide how to use this field.
-
-## Contributing
-
-To contribute patches, use [KDE Connect's GitLab](https://invent.kde.org/network/kdeconnect-kde). There you can also find a task list with stuff to do and links to other relevant resources. It is a good idea to also subscribe to the [KDE Connect mailing list](https://mail.kde.org/mailman/listinfo/kdeconnect). We can also be reached on IRC at #kdeconnect on irc.libera.chat or on [Telegram](https://t.me/joinchat/AOS6gA37orb2dZCLhqbZjg), contributions and feedback are warmly welcomed.
-
-For bug reporting, please use [KDE's Bugzilla](https://bugs.kde.org). Please do not use the issue tracker in GitLab since we want to keep everything in one place.
-
-Please know that all translations for all KDE apps are handled by the [localization team](https://l10n.kde.org/). If you would like to submit a translation, that should be done by working with the proper team for that language.
-
-## License
-[GNU GPL v2](https://www.gnu.org/licenses/gpl-2.0.html) and [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html)
-
-If you are reading this from Github, you should know that this is just a mirror of the [KDE Project repo](https://invent.kde.org/network/kdeconnect-kde).
+Rakshak extends the [KDE Connect desktop source at v26.08.3](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3), with existing KDE licensing and notices preserved. The macOS helper uses the [official Tailscale Go SDK](https://pkg.go.dev/tailscale.com/tsnet). The orange app icon derives from the Newton School of Technology mark. Rakshak is an independent project. [Branding and attribution](docs/rakshak/branding.md) · [Licenses](LICENSES) · [Helper third-party notices](tailnet/THIRD-PARTY-LICENSES.txt)
