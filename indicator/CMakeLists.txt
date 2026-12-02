@@ -52,7 +52,7 @@ endif()
 
 if (APPLE)
 # Apple frameworks
-target_link_libraries(kdeconnect-indicator "-framework AppKit")
+target_link_libraries(kdeconnect-indicator "-framework AppKit" "-framework ServiceManagement")
 # Apple app package
 set_target_properties(kdeconnect-indicator PROPERTIES
     OUTPUT_NAME "KDE Connect"

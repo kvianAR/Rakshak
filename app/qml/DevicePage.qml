@@ -16,7 +16,14 @@ import org.kde.kdeconnect
 Kirigami.ScrollablePage {
     id: root
     property QtObject currentDevice
-    title: currentDevice.name
+    title: currentDevice.name + (Qt.platform.os === "osx" ? " · " + connectionLabel : "")
+    readonly property string connectionLabel: {
+        if (!currentDevice?.isReachable) return i18n("Offline");
+        if (!currentDevice?.isPaired) return i18n("Pairing required");
+        if (connectionKind.value === "private") return i18n("Connected via Private Network");
+        if (connectionKind.value === "lan") return i18n("Connected via LAN");
+        return i18n("Connected");
+    }
 
     BatteryInfo {
         id: batteryInfo
@@ -43,7 +50,41 @@ Kirigami.ScrollablePage {
         defaultValue: false
     }
 
+    DBusProperty {
+        id: connectionKind
+        object: root.currentDevice
+        read: "connectionKind"
+        change: "linksChanged"
+        defaultValue: "offline"
+    }
+
+    DBusProperty {
+        id: automaticRetry
+        object: root.currentDevice
+        read: "automaticRetry"
+        defaultValue: true
+    }
+
     actions: [
+        Kirigami.Action {
+            text: i18n("Retry when offline")
+            checkable: true
+            checked: automaticRetry.value
+            visible: Qt.platform.os === "osx" && !!root.currentDevice?.isPaired
+            onTriggered: root.currentDevice.setAutomaticRetry(!automaticRetry.value)
+        },
+        Kirigami.Action {
+            text: root.currentDevice?.isReachable ? i18n("Disconnect network") : i18n("Reconnect")
+            icon.name: "network-connect"
+            visible: Qt.platform.os === "osx" && !!root.currentDevice?.isPaired
+            onTriggered: {
+                if (root.currentDevice.isReachable) {
+                    root.currentDevice.disconnectNetwork();
+                } else {
+                    root.currentDevice.reconnectNetwork();
+                }
+            }
+        },
         Kirigami.Action {
             text: i18n("Stop remote input")
             icon.name: "process-stop"

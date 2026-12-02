@@ -47,6 +47,32 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
         },
         this);
 
+#ifdef Q_OS_MACOS
+    auto stopInput = addAction(i18n("Remote input active · Stop"), device, [device] {
+        device->stopRemoteInput();
+    });
+    stopInput->setVisible(false);
+    connect(device, &DeviceDbusInterface::remoteInputActiveChanged, stopInput, &QAction::setVisible);
+    setWhenAvailable(
+        device->remoteInputActive(),
+        [stopInput](bool error, bool active) {
+            stopInput->setVisible(!error && active);
+        },
+        stopInput);
+
+    auto stopSharing = addAction(i18n("Screen sharing active · Stop"), device, [device] {
+        device->stopScreenSharing();
+    });
+    stopSharing->setVisible(false);
+    connect(device, &DeviceDbusInterface::screenSharingActiveChanged, stopSharing, &QAction::setVisible);
+    setWhenAvailable(
+        device->screenSharingActive(),
+        [stopSharing](bool error, bool active) {
+            stopSharing->setVisible(!error && active);
+        },
+        stopSharing);
+#endif
+
     this->addSeparator();
 
     // Browse device filesystem

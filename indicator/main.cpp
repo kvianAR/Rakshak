@@ -33,7 +33,13 @@
 #include "models/devicesmodel.h"
 #include "models/devicessortproxymodel.h"
 
+#include <QSignalBlocker>
 #include <dbushelper.h>
+#include <dbushelpers.h>
+#ifdef Q_OS_MACOS
+#include "serviceregister_mac.h"
+#include <QMessageBox>
+#endif
 
 #include "indicatorhelper.h"
 #include "openconfig.h"
@@ -51,7 +57,10 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
 
     IndicatorHelper helper;
-    helper.startDaemon();
+    const int daemonStatus = helper.startDaemon();
+    if (daemonStatus != 0) {
+        return daemonStatus;
+    }
 
 #if defined(Q_OS_MAC)
     const auto productName = QStringLiteral("Rakshak");
@@ -109,6 +118,39 @@ int main(int argc, char **argv)
             OpenConfig oc;
             oc.openConfiguration();
         });
+#ifdef Q_OS_MACOS
+        auto *clipboard = menu->addAction(i18n("Clipboard synchronization"));
+        clipboard->setCheckable(true);
+        clipboard->setEnabled(false);
+        QObject::connect(clipboard, &QAction::toggled, &iface, [&iface](bool checked) {
+            iface.setClipboardEnabled(checked);
+        });
+        const auto updateClipboard = [clipboard](bool checked) {
+            const QSignalBlocker blocker(clipboard);
+            clipboard->setChecked(checked);
+        };
+        QObject::connect(&iface, &DaemonDbusInterface::clipboardEnabledChanged, clipboard, updateClipboard);
+        setWhenAvailable(
+            iface.clipboardEnabled(),
+            [clipboard, updateClipboard](bool error, bool enabled) {
+                clipboard->setEnabled(!error);
+                updateClipboard(enabled);
+            },
+            clipboard);
+
+        if (rakshakLoginItemAvailable()) {
+            auto *login = menu->addAction(i18n("Launch at Login"));
+            login->setCheckable(true);
+            login->setChecked(rakshakLoginItemEnabled());
+            QObject::connect(login, &QAction::triggered, login, [login](bool checked) {
+                if (!rakshakSetLoginItemEnabled(checked)) {
+                    QMessageBox::information(nullptr, i18n("Rakshak"), i18n("Review Rakshak in System Settings → General → Login Items."));
+                }
+                login->setChecked(rakshakLoginItemEnabled());
+            });
+        }
+        menu->addSeparator();
+#endif
         for (int i = 0, count = proxyModel.rowCount(); i < count; ++i) {
             QObject *deviceObject = proxyModel.data(proxyModel.index(i, 0), DevicesModel::DeviceRole).value<QObject *>();
             DeviceDbusInterface *device = qobject_cast<DeviceDbusInterface *>(deviceObject);

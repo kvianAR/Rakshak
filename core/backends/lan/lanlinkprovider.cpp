@@ -84,6 +84,10 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
             return;
         }
         for (const auto &deviceId : KdeConnectConfig::instance().trustedDevices()) {
+            if (m_pausedDevices.contains(deviceId)
+                || KdeConnectConfig::instance().getDeviceProperty(deviceId, QStringLiteral("rakshakAutomaticRetry")) == QStringLiteral("false")) {
+                continue;
+            }
             const auto *link = m_links.value(deviceId);
             if (!link || !link->isConnected()) {
                 onNetworkChange();
@@ -295,6 +299,19 @@ void LanLinkProvider::refreshNetworkMode()
     onNetworkChange();
 }
 
+void LanLinkProvider::setPausedByUser(const QString &id, bool paused)
+{
+    if (!paused) {
+        m_pausedDevices.remove(id);
+        onNetworkChange();
+        return;
+    }
+    m_pausedDevices.insert(id);
+    if (auto *link = m_links.value(id)) {
+        link->disconnectLink();
+    }
+}
+
 void LanLinkProvider::broadcastUdpIdentityPacket()
 {
     if (qEnvironmentVariableIsSet("KDECONNECT_DISABLE_UDP_BROADCAST")) {
@@ -453,7 +470,7 @@ void LanLinkProvider::udpBroadcastReceived()
 
         QString deviceId = receivedPacket->get<QString>(QStringLiteral("deviceId"));
 
-        if (deviceId == KdeConnectConfig::instance().deviceId()) {
+        if (deviceId == KdeConnectConfig::instance().deviceId() || m_pausedDevices.contains(deviceId)) {
             // qCDebug(KDECONNECT_CORE) << "Ignoring my own broadcast";
             continue;
         }
@@ -807,7 +824,7 @@ void LanLinkProvider::configureSocket(QSslSocket *socket)
 
 void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
 {
-    if (!acceptsPeer(socket->peerAddress()) || m_disabled) {
+    if (!acceptsPeer(socket->peerAddress()) || m_disabled || m_pausedDevices.contains(deviceInfo.id)) {
         socket->abort();
         return;
     }

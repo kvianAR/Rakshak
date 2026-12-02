@@ -8,5 +8,8 @@
 #define SERVICE_REGISTER_H
 
 void registerServices();
+bool rakshakLoginItemAvailable();
+bool rakshakLoginItemEnabled();
+bool rakshakSetLoginItemEnabled(bool enabled);
 
 #endif

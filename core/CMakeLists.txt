@@ -61,6 +61,11 @@ PRIVATE
     KF6::ConfigCore
 )
 
+if(APPLE)
+    target_sources(kdeconnectcore PRIVATE macoskeychain.cpp)
+    target_link_libraries(kdeconnectcore PRIVATE "-framework Security" "-framework CoreFoundation")
+endif()
+
 if(WIN32)
     target_link_libraries(kdeconnectcore PRIVATE ws2_32.lib) # winsock2
 endif()

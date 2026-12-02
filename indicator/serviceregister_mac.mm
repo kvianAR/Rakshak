@@ -6,6 +6,7 @@
 
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
+#import <ServiceManagement/ServiceManagement.h>
 
 #include <QFile>
 #include <QProcess>
@@ -27,7 +28,7 @@ static void cleanup_service()
 
 void registerServices() {
     NSLog(@"Registering KDE Connect Send File Service");
-    KDEConnectSendFileService *sendFileService = [[KDEConnectSendFileService alloc] init]; 
+    sendFileService = [[KDEConnectSendFileService alloc] init];
     qAddPostRoutine(cleanup_service);   // Remove after quit
 
     NSRegisterServicesProvider(sendFileService, @"SendViaKDEConnect");
@@ -80,3 +81,27 @@ void registerServices() {
 }
 
 @end
+bool rakshakLoginItemAvailable()
+{
+    if (@available(macOS 13.0, *)) {
+        return true;
+    }
+    return false;
+}
+
+bool rakshakLoginItemEnabled()
+{
+    if (@available(macOS 13.0, *)) {
+        return SMAppService.mainAppService.status == SMAppServiceStatusEnabled;
+    }
+    return false;
+}
+
+bool rakshakSetLoginItemEnabled(bool enabled)
+{
+    if (@available(macOS 13.0, *)) {
+        SMAppService *service = SMAppService.mainAppService;
+        return enabled ? [service registerAndReturnError:nullptr] : [service unregisterAndReturnError:nullptr];
+    }
+    return false;
+}

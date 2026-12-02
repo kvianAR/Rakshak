@@ -317,6 +317,7 @@ void Daemon::setNetworkMode(const QString &mode)
         return;
     }
     config.setNetworkMode(mode);
+    Q_EMIT networkModeChanged(mode);
     for (auto *provider : getLinkProviders()) {
         if (auto *lan = qobject_cast<LanLinkProvider *>(provider)) {
             lan->refreshNetworkMode();
@@ -332,6 +333,7 @@ bool Daemon::clipboardEnabled() const
 void Daemon::setClipboardEnabled(bool enabled)
 {
     KdeConnectConfig::instance().setClipboardEnabled(enabled);
+    Q_EMIT clipboardEnabledChanged(enabled);
 }
 
 QString Daemon::announcedName()

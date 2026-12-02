@@ -19,10 +19,12 @@
 
 #ifdef Q_OS_MAC
 #include <KLocalizedString>
+#include <QElapsedTimer>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
 #include <QStandardPaths>
-#include <QThread>
+#include <QTemporaryDir>
+#include <memory>
 #endif
 
 namespace DBusHelper
@@ -36,11 +38,10 @@ void filterNonExportableCharacters(QString &s)
 
 #ifdef Q_OS_MAC
 
-const QString PrivateDbusAddr = QStringLiteral("unix:tmpdir=/tmp");
-const QString PrivateDBusAddressPath = QStringLiteral("/tmp/private_dbus_address");
 const QString DBUS_LAUNCHD_SESSION_BUS_SOCKET = QStringLiteral("DBUS_LAUNCHD_SESSION_BUS_SOCKET");
 
 QProcess *m_dbusProcess = nullptr;
+std::unique_ptr<QTemporaryDir> busDirectory;
 
 void setLaunchctlEnv(const QString &env)
 {
@@ -64,10 +65,14 @@ void stopDBusDaemon()
 {
     if (m_dbusProcess != nullptr) {
         m_dbusProcess->terminate();
-        m_dbusProcess->waitForFinished();
+        if (!m_dbusProcess->waitForFinished(2000)) {
+            m_dbusProcess->kill();
+            m_dbusProcess->waitForFinished(2000);
+        }
         delete m_dbusProcess;
         m_dbusProcess = nullptr;
         unsetLaunchctlEnv();
+        busDirectory.reset();
     }
 }
 
@@ -77,13 +82,10 @@ int startDBusDaemon()
         return 0;
     }
 
-    qAddPostRoutine(stopDBusDaemon);
-
-    // Unset launchctl env and private dbus addr file, avoid block
-    unsetLaunchctlEnv();
-    QFile privateDBusAddressFile(PrivateDBusAddressPath);
-    if (privateDBusAddressFile.exists()) {
-        privateDBusAddressFile.resize(0);
+    auto directory = std::make_unique<QTemporaryDir>(QStringLiteral("/tmp/rakshak-dbus-XXXXXX"));
+    if (!directory->isValid()) {
+        qCCritical(KDECONNECT_CORE) << "Failed to create the private D-Bus directory";
+        return -1;
     }
 
     QString kdeconnectDBusConfiguration;
@@ -95,66 +97,46 @@ int startDBusDaemon()
         dbusDaemonExecutable = QLatin1String(qgetenv("craftRoot")) + QLatin1String("/../bin/dbus-daemon");
         kdeconnectDBusConfiguration = QLatin1String(qgetenv("craftRoot")) + QLatin1String("/../share/dbus-1/session.conf");
     }
-    m_dbusProcess = new QProcess();
-    m_dbusProcess->setProgram(dbusDaemonExecutable);
-    m_dbusProcess->setArguments({QStringLiteral("--print-address"),
-                                 QStringLiteral("--nofork"),
-                                 QStringLiteral("--config-file"),
-                                 kdeconnectDBusConfiguration,
-                                 QStringLiteral("--address"),
-                                 PrivateDbusAddr});
-    m_dbusProcess->setWorkingDirectory(QCoreApplication::applicationDirPath());
-    m_dbusProcess->setStandardOutputFile(PrivateDBusAddressPath);
-    m_dbusProcess->start();
-    m_dbusProcess->waitForStarted();
-
-    QFile dbusAddressFile(PrivateDBusAddressPath);
-
-    if (!dbusAddressFile.open(QFile::ReadOnly | QFile::Text)) {
-        qCCritical(KDECONNECT_CORE) << "Private DBus enabled but error read private dbus address conf";
-        return -1;
-    }
-
-    QTextStream in(&dbusAddressFile);
-
-    qCDebug(KDECONNECT_CORE) << "Waiting for private dbus";
-
-    int retry = 0;
-    QString addr = in.readLine();
-    while (addr.length() == 0 && retry < 150) {
-        qCDebug(KDECONNECT_CORE) << "Retry reading private DBus address";
-        QThread::msleep(100);
-        retry++;
-        addr = in.readLine(); // Read until first not empty line
-    }
-
-    if (addr.length() == 0) {
-        qCCritical(KDECONNECT_CORE) << "Private DBus enabled but read private dbus address failed";
+    auto process = std::make_unique<QProcess>();
+    process->setProgram(dbusDaemonExecutable);
+    process->setArguments({QStringLiteral("--print-address"),
+                           QStringLiteral("--nofork"),
+                           QStringLiteral("--config-file"),
+                           kdeconnectDBusConfiguration,
+                           QStringLiteral("--address"),
+                           QStringLiteral("unix:tmpdir=") + directory->path()});
+    process->setWorkingDirectory(QCoreApplication::applicationDirPath());
+    process->start();
+    if (!process->waitForStarted(3000)) {
+        qCCritical(KDECONNECT_CORE) << "Failed to start the private D-Bus daemon";
         return -2;
     }
 
-    qCDebug(KDECONNECT_CORE) << "Private dbus address: " << addr;
-
-    QRegularExpressionMatch path;
-    if (!addr.contains(QRegularExpression(QStringLiteral("path=(?<path>/tmp/dbus-[A-Za-z0-9]+)")), &path)) {
-        qCCritical(KDECONNECT_CORE) << "Fail to parse dbus address";
+    QElapsedTimer timeout;
+    timeout.start();
+    while (!process->canReadLine() && timeout.elapsed() < 3000 && process->state() != QProcess::NotRunning) {
+        process->waitForReadyRead(qMax(1, 3000 - int(timeout.elapsed())));
+    }
+    const auto address = QString::fromUtf8(process->readLine()).trimmed();
+    static const QRegularExpression pathPattern(QStringLiteral("^unix:path=([^,]+)"));
+    const auto path = pathPattern.match(address).captured(1);
+    if (!path.startsWith(directory->path() + QLatin1Char('/'))) {
+        qCCritical(KDECONNECT_CORE) << "Private D-Bus did not return an address in its runtime directory";
         return -3;
     }
 
-    QString dbusAddress = path.captured(QStringLiteral("path"));
-    qCDebug(KDECONNECT_CORE) << "DBus address: " << dbusAddress;
-    if (dbusAddress.isEmpty()) {
-        qCCritical(KDECONNECT_CORE) << "Fail to extract dbus address";
+    setLaunchctlEnv(path);
+    qputenv("DBUS_SESSION_BUS_ADDRESS", address.toUtf8());
+    if (!QDBusConnection::sessionBus().isConnected()) {
+        unsetLaunchctlEnv();
+        qunsetenv("DBUS_SESSION_BUS_ADDRESS");
+        qCCritical(KDECONNECT_CORE) << "Failed to connect to the private D-Bus daemon";
         return -4;
     }
 
-    setLaunchctlEnv(dbusAddress);
-
-    if (!QDBusConnection::sessionBus().isConnected()) {
-        qCCritical(KDECONNECT_CORE) << "Invalid env:" << dbusAddress;
-        return -5;
-    }
-
+    busDirectory = std::move(directory);
+    m_dbusProcess = process.release();
+    qAddPostRoutine(stopDBusDaemon);
     qCDebug(KDECONNECT_CORE) << "Private D-Bus daemon launched and connected.";
     return 0;
 }

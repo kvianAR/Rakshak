@@ -6,6 +6,7 @@
 
 #include "device.h"
 
+#include <QDateTime>
 #include <QSet>
 #include <QSslCertificate>
 #include <QSslKey>
@@ -17,6 +18,7 @@
 
 #include "backends/devicelink.h"
 #include "backends/lan/landevicelink.h"
+#include "backends/lan/lanlinkprovider.h"
 #include "backends/linkprovider.h"
 #include "core_debug.h"
 #include "daemon.h"
@@ -121,6 +123,50 @@ QStringList Device::reachableAddresses() const
         addresses.append(deviceLink->address());
     }
     return addresses;
+}
+
+QString Device::connectionKind() const
+{
+    for (const auto *link : std::as_const(d->m_deviceLinks)) {
+        if (const auto *lan = qobject_cast<const LanDeviceLink *>(link)) {
+            return LanLinkProvider::isPrivateOverlay(lan->hostAddress()) ? QStringLiteral("private") : QStringLiteral("lan");
+        }
+    }
+    return isReachable() ? QStringLiteral("connected") : QStringLiteral("offline");
+}
+
+QString Device::lastConnected() const
+{
+    return KdeConnectConfig::instance().getDeviceProperty(id(), QStringLiteral("rakshakLastConnected"));
+}
+
+bool Device::automaticRetry() const
+{
+    return KdeConnectConfig::instance().getDeviceProperty(id(), QStringLiteral("rakshakAutomaticRetry"), QStringLiteral("true")) == QStringLiteral("true");
+}
+
+void Device::setAutomaticRetry(bool enabled)
+{
+    KdeConnectConfig::instance().setDeviceProperty(id(), QStringLiteral("rakshakAutomaticRetry"), enabled ? QStringLiteral("true") : QStringLiteral("false"));
+    Q_EMIT automaticRetryChanged(enabled);
+}
+
+void Device::disconnectNetwork()
+{
+    for (auto *provider : Daemon::instance()->getLinkProviders()) {
+        if (auto *lan = qobject_cast<LanLinkProvider *>(provider)) {
+            lan->setPausedByUser(id(), true);
+        }
+    }
+}
+
+void Device::reconnectNetwork()
+{
+    for (auto *provider : Daemon::instance()->getLinkProviders()) {
+        if (auto *lan = qobject_cast<LanLinkProvider *>(provider)) {
+            lan->setPausedByUser(id(), false);
+        }
+    }
 }
 
 QStringList Device::activeProviderNames() const
@@ -286,6 +332,7 @@ void Device::pairingHandler_unpaired()
 void Device::addLink(DeviceLink *link)
 {
     if (d->m_deviceLinks.contains(link)) {
+        Q_EMIT linksChanged();
         return;
     }
 

@@ -95,7 +95,13 @@ public:
     Q_SCRIPTABLE bool isPairRequestedByPeer() const;
     virtual bool isReachable() const;
 
-    virtual QStringList reachableAddresses() const;
+    Q_SCRIPTABLE virtual QStringList reachableAddresses() const;
+    Q_SCRIPTABLE QString connectionKind() const;
+    Q_SCRIPTABLE QString lastConnected() const;
+    Q_SCRIPTABLE bool automaticRetry() const;
+    Q_SCRIPTABLE void setAutomaticRetry(bool enabled);
+    Q_SCRIPTABLE void disconnectNetwork();
+    Q_SCRIPTABLE void reconnectNetwork();
     virtual QStringList activeProviderNames() const;
 
     Q_SCRIPTABLE QStringList loadedPlugins() const;
@@ -141,6 +147,7 @@ Q_SIGNALS:
     Q_SCRIPTABLE void screenSharingActiveChanged(bool active);
     Q_SCRIPTABLE void pluginsChanged();
     Q_SCRIPTABLE void linksChanged();
+    Q_SCRIPTABLE void automaticRetryChanged(bool enabled);
     Q_SCRIPTABLE void reachableChanged(bool reachable);
     Q_SCRIPTABLE void pairStateChanged(int pairState); // Hack because qdbus doesn't like enums
     Q_SCRIPTABLE void pairingFailed(const QString &error);

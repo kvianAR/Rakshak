@@ -27,6 +27,10 @@
 #include "pluginloader.h"
 #include "sslhelper.h"
 
+#ifdef Q_OS_MACOS
+#include "macoskeychain.h"
+#endif
+
 const QFile::Permissions strictPermissions = QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser;
 
 struct KdeConnectConfigPrivate {
@@ -312,6 +316,21 @@ QDir KdeConnectConfig::pluginConfigDir(const QString &deviceId, const QString &p
 
 bool KdeConnectConfig::loadPrivateKey(const QString &keyPath)
 {
+#ifdef Q_OS_MACOS
+    QByteArray stored;
+    const auto result = RakshakKeychain::read(keyPath, stored);
+    if (result == RakshakKeychain::ReadResult::Found) {
+        d->m_privateKey = QSslKey(stored, privateKeyAlgorithm());
+        stored.fill(0);
+        if (d->m_privateKey.isNull()) {
+            qFatal("Rakshak could not use its device key from Keychain");
+        }
+        return false;
+    }
+    if (d->m_config->value(QStringLiteral("rakshakKeyInKeychain")).toBool()) {
+        qFatal("Unlock the login Keychain or restore the Rakshak device key before launching");
+    }
+#endif
     QFile privKey(keyPath);
     if (privKey.exists() && privKey.open(QIODevice::ReadOnly)) {
         d->m_privateKey = QSslKey(privKey.readAll(), privateKeyAlgorithm());
@@ -319,6 +338,12 @@ bool KdeConnectConfig::loadPrivateKey(const QString &keyPath)
             qCWarning(KDECONNECT_CORE) << "Private key from" << keyPath << "is not valid!";
         }
     }
+#ifdef Q_OS_MACOS
+    if (!d->m_privateKey.isNull() && result == RakshakKeychain::ReadResult::Missing && RakshakKeychain::store(keyPath, d->m_privateKey.toPem())) {
+        d->m_config->setValue(QStringLiteral("rakshakKeyInKeychain"), true);
+        d->m_config->sync();
+    }
+#endif
     return d->m_privateKey.isNull();
 }
 
@@ -356,7 +381,7 @@ void KdeConnectConfig::loadOrGeneratePrivateKeyAndCertificate(const QString &key
     }
 
     // Extra security check
-    if (QFile::permissions(keyPath) != strictPermissions) {
+    if (QFile::exists(keyPath) && QFile::permissions(keyPath) != strictPermissions) {
         qCWarning(KDECONNECT_CORE) << "Warning: KDE Connect private key file has too open permissions " << keyPath;
     }
     if (QFile::permissions(certPath) != strictPermissions) {
@@ -374,6 +399,14 @@ void KdeConnectConfig::generatePrivateKey(const QString &keyPath)
         Daemon::instance()->reportError(i18n("KDE Connect failed to start"), i18n("Could not generate the private key."));
     }
 
+#ifdef Q_OS_MACOS
+    if (d->m_privateKey.isNull() || !RakshakKeychain::store(keyPath, d->m_privateKey.toPem())) {
+        qFatal("Rakshak could not save its new device key to the login Keychain");
+    }
+    d->m_config->setValue(QStringLiteral("rakshakKeyInKeychain"), true);
+    d->m_config->setValue(QStringLiteral("keyAlgorithm"), QStringLiteral("EC"));
+    d->m_config->sync();
+#else
     QFile privKey(keyPath);
     bool error = false;
     if (!privKey.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
@@ -392,6 +425,7 @@ void KdeConnectConfig::generatePrivateKey(const QString &keyPath)
     if (error) {
         Daemon::instance()->reportError(QStringLiteral("KDE Connect"), i18n("Could not store private key file: %1", keyPath));
     }
+#endif
 }
 
 void KdeConnectConfig::generateCertificate(const QString &certPath)

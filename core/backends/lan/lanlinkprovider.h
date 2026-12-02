@@ -54,6 +54,7 @@ public:
 
     void sendUdpIdentityPacket(const QList<QHostAddress> &addresses);
     void refreshNetworkMode();
+    void setPausedByUser(const QString &id, bool paused);
     static bool isPrivateOverlay(const QHostAddress &address);
 
     static void configureSslSocket(QSslSocket *socket, const QString &deviceId, bool isDeviceTrusted);
@@ -108,6 +109,7 @@ private:
     QTimer m_reconnectTimer;
     bool m_mdnsActive = false;
     QSet<QString> m_pendingDns;
+    QSet<QString> m_pausedDevices;
 
     bool m_disabled;
 
