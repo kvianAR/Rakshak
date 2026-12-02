@@ -1,3 +1,11 @@
+# Rakshak 0.1.1v for macOS
+
+Rakshak extends KDE Connect with private-network discovery, independent clipboard and input permissions, and consent-based Mac-to-Mac screen sharing. The first release targets Apple Silicon.
+
+- [Installation, configuration, and build instructions](docs/rakshak/RELEASE.md)
+- [Manual device testing](docs/rakshak/MANUAL-QA.md)
+- [Branding](docs/rakshak/branding.md)
+
 # KDE Connect - desktop app
 
 KDE Connect is a multi-platform app that allows your devices to communicate (eg: your phone and your computer).

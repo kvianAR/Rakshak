@@ -95,7 +95,7 @@ public:
     Q_SCRIPTABLE bool isPairRequestedByPeer() const;
     virtual bool isReachable() const;
 
-    Q_SCRIPTABLE virtual QStringList reachableAddresses() const;
+    virtual QStringList reachableAddresses() const;
     Q_SCRIPTABLE QString connectionKind() const;
     Q_SCRIPTABLE QString lastConnected() const;
     Q_SCRIPTABLE bool automaticRetry() const;

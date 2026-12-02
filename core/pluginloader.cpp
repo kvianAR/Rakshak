@@ -97,6 +97,13 @@ QSet<QString> PluginLoader::pluginsForCapabilities(const QSet<QString> &incoming
     QSet<QString> ret;
 
     for (const KPluginMetaData &service : plugins) {
+        if (service.pluginId() == QStringLiteral("kdeconnect_rakshakscreen")) {
+            const auto screen = QStringLiteral("rakshak.screen.v1");
+            if (incoming.contains(screen) && outgoing.contains(screen)) {
+                ret.insert(service.pluginId());
+            }
+            continue;
+        }
         // Check if capabilities intersect with the remote device
         const QStringList pluginIncomingCapabilities = service.rawData().value(QStringLiteral("X-KdeConnect-SupportedPacketType")).toVariant().toStringList();
         const QStringList pluginOutgoingCapabilities = service.rawData().value(QStringLiteral("X-KdeConnect-OutgoingPacketType")).toVariant().toStringList();

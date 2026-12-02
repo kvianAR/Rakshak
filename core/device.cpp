@@ -93,6 +93,7 @@ void Device::init()
 
 Device::~Device()
 {
+    qDeleteAll(d->m_plugins);
     delete d;
 }
 
