@@ -36,6 +36,8 @@ private:
     bool m_keyboardAllowed = false;
     bool m_mouseAllowed = false;
     QTimer m_idle;
+    QTimer m_accessibilityTimer;
+    bool m_keyboardState = false;
     QElapsedTimer m_budgetWindow;
     int m_packetCount = 0;
 #endif

@@ -224,6 +224,13 @@ void LanLinkProvider::debouncedOnNetworkChange()
 
     Q_ASSERT(m_tcpPort != 0);
 
+#ifdef Q_OS_MACOS
+    for (auto *link : std::as_const(m_links)) {
+        if (!acceptsPeer(link->hostAddress())) {
+            link->disconnectLink();
+        }
+    }
+#endif
     broadcastUdpIdentityPacket();
     if (m_mdnsActive) {
         m_mdnsDiscovery->onNetworkChange();
@@ -805,7 +812,7 @@ void LanLinkProvider::configureSocket(QSslSocket *socket)
     socket->setProxy(QNetworkProxy::NoProxy);
     socket->setSocketOption(QAbstractSocket::KeepAliveOption, QVariant(1));
 
-#ifdef TCP_KEEPIDLE
+#if defined(TCP_KEEPIDLE) || defined(Q_OS_MACOS)
     // Detect dead connections in ~60s instead of the Linux default ~7875s.
     // Without this, a phone that silently disappears (e.g. WiFi off) leaves a
     // stale connection where isReachable() remains true and sends fail without
@@ -815,7 +822,11 @@ void LanLinkProvider::configureSocket(QSslSocket *socket)
         int idle = 30; // seconds before first keepalive probe
         int intvl = 10; // seconds between probes
         int cnt = 3; // failed probes before connection is dropped
+#ifdef Q_OS_MACOS
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, &idle, sizeof(idle));
+#else
         setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
+#endif
         setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, sizeof(intvl));
         setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &cnt, sizeof(cnt));
     }

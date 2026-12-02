@@ -43,6 +43,16 @@ MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
     m_idle.setSingleShot(true);
     m_idle.setInterval(8000);
     connect(&m_idle, &QTimer::timeout, this, &MousepadPlugin::endSession);
+    m_accessibilityTimer.setInterval(2000);
+    connect(&m_accessibilityTimer, &QTimer::timeout, this, [this] {
+        const bool keyboardState = m_keyboardAllowed && m_impl->hasKeyboardSupport();
+        if (keyboardState != m_keyboardState && device()->isReachable() && device()->isPaired()) {
+            connected();
+        }
+    });
+    if (m_keyboardAllowed) {
+        m_accessibilityTimer.start();
+    }
     connect(config(), &KdeConnectPluginConfig::configChanged, this, &MousepadPlugin::refreshPermissions);
     connect(device(), &Device::reachableChanged, this, [this] {
         if (!device()->isReachable()) {
@@ -119,6 +129,7 @@ void MousepadPlugin::connected()
         bool available = m_impl->hasKeyboardSupport();
 #ifdef Q_OS_MACOS
         available = available && m_keyboardAllowed;
+        m_keyboardState = available;
 #endif
         np.set<bool>(QStringLiteral("state"), available);
     }
@@ -149,6 +160,11 @@ void MousepadPlugin::refreshPermissions()
     }
     m_keyboardAllowed = keyboard;
     m_mouseAllowed = mouse;
+    if (keyboard && !m_accessibilityTimer.isActive()) {
+        m_accessibilityTimer.start();
+    } else if (!keyboard) {
+        m_accessibilityTimer.stop();
+    }
     if (device()->isReachable() && device()->isPaired()) {
         connected();
     }
