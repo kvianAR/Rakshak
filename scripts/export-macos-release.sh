@@ -17,7 +17,7 @@ if [[ ! -d "$source_bundle" || -e "$release_dir" ]]; then
 fi
 
 mkdir -p "$(dirname "$release_dir")"
-work_dir="$(mktemp -d "$(dirname "$release_dir")/.rakshak-release.XXXXXX")"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/rakshak-release.XXXXXX")"
 trap 'rm -rf "$work_dir"' EXIT
 mkdir "$work_dir/release" "$work_dir/disk"
 app="$work_dir/release/Rakshak.app"
@@ -35,6 +35,7 @@ fi
 /usr/libexec/PlistBuddy -c 'Set LSMinimumSystemVersion 14.4' "$plist" 2>/dev/null ||
     /usr/libexec/PlistBuddy -c 'Add LSMinimumSystemVersion string 14.4' "$plist"
 
+xattr -cr "$app"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 
