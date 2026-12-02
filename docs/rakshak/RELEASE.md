@@ -43,6 +43,7 @@ Use a native ARM64 KDE Craft prefix with the KDE Connect blueprint, macOS SDK an
 
 ```bash
 export RAKSHAK_SOURCE="$PWD"
+export RAKSHAK_RELEASE_DIR="$HOME/.local/share/rakshak-release/$(cat VERSION)"
 export RAKSHAK_CRAFT_ROOT="$HOME/.local/share/rakshak-craft"
 source "$RAKSHAK_CRAFT_ROOT/craft/craftenv.sh"
 craft --install-deps kde/applications/kdeconnect-kde
@@ -55,15 +56,24 @@ Craft stages the app with the upstream packaging name. Use the exporter with tha
 ```bash
 "$RAKSHAK_SOURCE/scripts/export-macos-release.sh" \
   "$RAKSHAK_CRAFT_ROOT/build/kde/applications/kdeconnect-kde/archive/Applications/KDE/KDE Connect.app" \
-  "$HOME/.local/share/rakshak-release/0.1.1"
+  "$RAKSHAK_RELEASE_DIR"
 ```
 
-Use a local destination for the unpacked app because a File Provider folder can add Finder metadata rejected by strict signature verification. The installer image carries its own signed app bundle. The exporter copies the completed bundle to `Rakshak.app`, ad-hoc signs it, and generates `Rakshak-0.1.1.dmg`. The release uses an ARM64 Craft dependency set with a macOS 14.4 minimum.
+Use a local destination for the unpacked app because a File Provider folder can add Finder metadata rejected by strict signature verification. The installer image carries its own signed app bundle. The exporter copies the completed bundle to `Rakshak.app`, ad-hoc signs it, and generates `Rakshak-<version>.dmg`. The release uses an ARM64 Craft dependency set with a macOS 14.4 minimum.
 
 - [KDE Craft](https://develop.kde.org/docs/getting-started/building/craft/)
 - [Official KDE Connect protocol and desktop source](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3)
 - [Official phone application](https://github.com/KDE/kdeconnect-android)
 - [Tailscale installation](https://tailscale.com/docs/install)
+
+## Version the next app release
+
+1. Increment [VERSION](../../VERSION) before building a new app release. The next patch after `0.1.1` is `0.1.2`. For a minor or major release, follow SemVer.
+2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.2` appears as `0.1.2v`. The exporter checks the built version and names the DMG from it.
+3. Verify the bundle signature, image, and SHA-256 checksums. Update the build report and QA results for that release.
+4. Publish a new GitHub release under tag `v0.1.2` with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
+
+Documentation-only changes can go to `main` between app releases.
 
 ## Uninstall
 

@@ -2,14 +2,14 @@
   <img src="icons/macos/AppIcon.appiconset/Rakshak-256.png" width="144" height="144" alt="Orange Rakshak app icon">
 </p>
 
-<h1 align="center">Rakshak 0.1.1v NST</h1>
+<h1 align="center">Rakshak NST</h1>
 
 <p align="center">
   <strong>Connect two Macs across Wi-Fi networks from one app.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.1"><strong>Download for Apple Silicon</strong></a>
+  <a href="https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest"><strong>Download for Apple Silicon</strong></a>
   · <a href="docs/rakshak/RELEASE.md">Setup and build</a>
   · <a href="docs/rakshak/MANUAL-QA.md">Manual QA</a>
 </p>
@@ -18,7 +18,7 @@ Rakshak is a macOS fork of KDE Connect with Tailscale built in for Rakshak traff
 
 ## Get the app
 
-Open the [0.1.1v release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.1) while signed in to GitHub with access to this private repository. Choose the DMG for drag-and-drop installation or the ZIP for a copy of the app bundle. The build targets **Apple Silicon Macs running macOS 14.4+** and is signed ad hoc. See the release notes for installation and signature details.
+Open the [latest release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest) while signed in to GitHub with access to this private repository. Choose the DMG for drag-and-drop installation or the ZIP for a copy of the app bundle. The build targets **Apple Silicon Macs running macOS 14.4+** and is signed ad hoc. See the release notes for installation and signature details.
 
 1. Quit KDE Connect or any older Rakshak instance. The apps share a device profile and services.
 2. Mount the DMG and drag **Rakshak.app** into **Applications**, or unzip the app and copy it there.

@@ -10,6 +10,8 @@ fi
 
 source_bundle="$1"
 release_dir="$2"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+expected_version="$(cat "$script_dir/../VERSION")"
 
 if [[ ! -d "$source_bundle" || -e "$release_dir" ]]; then
     printf 'Provide a packaged app and a new destination.\n' >&2
@@ -27,8 +29,8 @@ plist="$app/Contents/Info.plist"
 bundle_name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$plist")"
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
 display_version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleLongVersionString' "$plist")"
-if [[ "$bundle_name" != Rakshak || "$version" != 0.1.1 || "$display_version" != 0.1.1v ]]; then
-    printf 'The source bundle does not have Rakshak 0.1.1v metadata.\n' >&2
+if [[ ! "$expected_version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ || "$bundle_name" != Rakshak || "$version" != "$expected_version" || "$display_version" != "${expected_version}v" ]]; then
+    printf 'Expected Rakshak %sv bundle metadata. Rebuild the app for this release.\n' "$expected_version" >&2
     exit 1
 fi
 
