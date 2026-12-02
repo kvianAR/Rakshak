@@ -42,7 +42,7 @@
 
 - Try A viewing B, then B viewing A. Repeat on LAN and Private. Confirm an initial request does not show frames until the sharing Mac accepts.
 - Test default off, deny, approval and rejection after expiry. Test selecting displays and each offered quality and FPS setting. Toggle windowed and full-screen view.
-- Turn remote keyboard and mouse permissions off during a screen session and confirm the screen stays viewable while input is blocked. Then use the separate Remote Control feature with the intended permissions enabled.
+- Turn remote keyboard and mouse permissions off during a screen session and confirm the screen stays viewable while input is blocked. Then select **Show remote controls** during the stream and verify each input direction with the intended receiving permissions.
 - Stop from the sharing Mac's menu bar, remove Screen Recording permission mid-session, and disconnect one endpoint. The viewer must stop receiving frames and the host capture status must clear. Confirm the official phone UI is offered only the compatible features, with no Rakshak screen action.
 
 ## Regression, logs and performance

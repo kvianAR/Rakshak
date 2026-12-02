@@ -22,7 +22,7 @@ trap 'rm -rf "$work_dir"' EXIT
 mkdir "$work_dir/release" "$work_dir/disk"
 app="$work_dir/release/Rakshak.app"
 
-ditto "$source_bundle" "$app"
+ditto --norsrc --noextattr "$source_bundle" "$app"
 plist="$app/Contents/Info.plist"
 bundle_name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$plist")"
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
@@ -35,10 +35,10 @@ fi
 /usr/libexec/PlistBuddy -c 'Set LSMinimumSystemVersion 14.4' "$plist" 2>/dev/null ||
     /usr/libexec/PlistBuddy -c 'Add LSMinimumSystemVersion string 14.4' "$plist"
 
-codesign --force --sign - "$app"
+codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 
-ditto "$app" "$work_dir/disk/Rakshak.app"
+ditto --norsrc "$app" "$work_dir/disk/Rakshak.app"
 ln -s /Applications "$work_dir/disk/Applications"
 hdiutil create -quiet -volname "Rakshak $display_version" -srcfolder "$work_dir/disk" -format UDZO "$work_dir/release/Rakshak-$version.dmg"
 

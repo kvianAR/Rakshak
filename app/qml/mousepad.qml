@@ -24,6 +24,15 @@ Kirigami.Page
         PointerLocker.window = applicationWindow()
     }
 
+    Component.onDestruction: {
+        if (pluginInterface) {
+            pluginInterface.sendCommand({"singlerelease": true});
+        }
+        if (PointerLocker.isLocked) {
+            PointerLocker.isLocked = false;
+        }
+    }
+
     ColumnLayout
     {
         anchors.fill: parent

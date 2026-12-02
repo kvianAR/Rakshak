@@ -13,6 +13,13 @@ Kirigami.Page {
     property QtObject pluginInterface
     property QtObject device
     property string frame: ""
+    property bool controlPanelOpen: false
+
+    PluginChecker {
+        id: remoteControl
+        device: root.device
+        pluginName: "remotecontrol"
+    }
 
     DBusProperty {
         id: state
@@ -22,6 +29,7 @@ Kirigami.Page {
         onValueChanged: {
             if (value !== "viewing") {
                 root.frame = "";
+                root.controlPanelOpen = false;
             }
         }
     }
@@ -80,7 +88,7 @@ Kirigami.Page {
                 case "expired": return i18n("The screen sharing request or session expired.")
                 case "denied": return i18n("Screen sharing permission was turned off.")
                 case "ended": return i18n("The other Mac ended the request or session.")
-                default: return i18n("Screen sharing is view-only. Remote input has its own controls and permissions.")
+                default: return i18n("Screen sharing starts in view-only mode. The receiving Mac can grant keyboard and mouse separately.")
                 }
             }
         }
@@ -122,6 +130,11 @@ Kirigami.Page {
                 onClicked: root.pluginInterface.stop()
             }
             Controls.Button {
+                text: root.controlPanelOpen ? i18n("Hide remote controls") : i18n("Show remote controls")
+                visible: state.value === "viewing" && remoteControl.available
+                onClicked: root.controlPanelOpen = !root.controlPanelOpen
+            }
+            Controls.Button {
                 text: applicationWindow().visibility === Window.FullScreen ? i18n("Windowed") : i18n("Full screen")
                 visible: state.value === "viewing"
                 onClicked: {
@@ -135,12 +148,32 @@ Kirigami.Page {
             }
         }
 
-        Image {
+        RowLayout {
             Layout.fillHeight: true
             Layout.fillWidth: true
-            source: root.frame
-            cache: false
-            fillMode: Image.PreserveAspectFit
+
+            Image {
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+                source: root.frame
+                cache: false
+                fillMode: Image.PreserveAspectFit
+            }
+
+            Loader {
+                id: mousepadPanel
+                Layout.fillHeight: true
+                Layout.preferredWidth: Math.min(root.width * 0.42, Kirigami.Units.gridUnit * 22)
+                visible: active
+                active: root.controlPanelOpen && state.value === "viewing"
+
+                onActiveChanged: {
+                    if (active && source.toString().length === 0) {
+                        const control = RemoteControlDbusInterfaceFactory.create(root.device.id());
+                        setSource(Qt.resolvedUrl("mousepad.qml"), {pluginInterface: control, device: root.device});
+                    }
+                }
+            }
         }
     }
 }
