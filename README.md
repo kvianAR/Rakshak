@@ -4,6 +4,8 @@ Rakshak extends KDE Connect with private-network discovery, independent clipboar
 
 - [Installation, configuration, and build instructions](docs/rakshak/RELEASE.md)
 - [Manual device testing](docs/rakshak/MANUAL-QA.md)
+- [Architecture](docs/rakshak/ARCHITECTURE.md)
+- [REA baseline and phase review](docs/rakshak/BASELINE.md)
 - [Branding](docs/rakshak/branding.md)
 
 # KDE Connect - desktop app
