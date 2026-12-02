@@ -45,10 +45,10 @@ Craft stages the app with the upstream packaging name. Use the exporter with tha
 ```bash
 "$RAKSHAK_SOURCE/scripts/export-macos-release.sh" \
   "$RAKSHAK_CRAFT_ROOT/build/kde/applications/kdeconnect-kde/archive/Applications/KDE/KDE Connect.app" \
-  "$RAKSHAK_SOURCE/../release"
+  "$HOME/.local/share/rakshak-release/0.1.1"
 ```
 
-The exporter copies the completed bundle to `Rakshak.app`, ad-hoc signs it, and generates `Rakshak-0.1.1.dmg`. The release uses an ARM64 Craft dependency set with a macOS 14.4 minimum.
+Use a local destination for the unpacked app because a File Provider folder can add Finder metadata rejected by strict signature verification. The installer image carries its own signed app bundle. The exporter copies the completed bundle to `Rakshak.app`, ad-hoc signs it, and generates `Rakshak-0.1.1.dmg`. The release uses an ARM64 Craft dependency set with a macOS 14.4 minimum.
 
 - [KDE Craft](https://develop.kde.org/docs/getting-started/building/craft/)
 - [Official KDE Connect protocol and desktop source](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3)

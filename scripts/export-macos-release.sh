@@ -48,4 +48,5 @@ hdiutil create -quiet -volname "Rakshak $display_version" -srcfolder "$work_dir/
     shasum -a 256 "Rakshak-$version.dmg" > SHA256SUMS
 )
 mv "$work_dir/release" "$release_dir"
+codesign --verify --deep --strict "$release_dir/Rakshak.app"
 printf '%s\n' "$release_dir/Rakshak.app" "$release_dir/Rakshak-$version.dmg"
