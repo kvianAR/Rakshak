@@ -82,6 +82,9 @@ public:
     PairState pairState() const;
     Q_SCRIPTABLE int pairStateAsInt() const; // Hack because qdbus doesn't like enums
     Q_SCRIPTABLE bool isPaired() const;
+    Q_SCRIPTABLE bool remoteInputActive() const { return m_remoteInputActive; }
+    void setRemoteInputActive(bool active);
+    Q_SCRIPTABLE void stopRemoteInput();
     Q_SCRIPTABLE bool isPairRequested() const;
     Q_SCRIPTABLE bool isPairRequestedByPeer() const;
     virtual bool isReachable() const;
@@ -128,6 +131,7 @@ private Q_SLOTS:
     void pairingHandler_unpaired();
 
 Q_SIGNALS:
+    Q_SCRIPTABLE void remoteInputActiveChanged(bool active);
     Q_SCRIPTABLE void pluginsChanged();
     Q_SCRIPTABLE void linksChanged();
     Q_SCRIPTABLE void reachableChanged(bool reachable);
@@ -138,6 +142,7 @@ Q_SIGNALS:
     Q_SCRIPTABLE void statusIconNameChanged();
 
 private:
+    bool m_remoteInputActive = false;
     void init();
     void notifyPairStateChanged();
     class DevicePrivate;

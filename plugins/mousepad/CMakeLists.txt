@@ -36,5 +36,6 @@ endif()
 
 if (APPLE)
     target_sources(kdeconnect_mousepad PUBLIC macosremoteinput.mm)
+    install(FILES kdeconnect_mousepad_config.qml DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)
     target_link_libraries(kdeconnect_mousepad "-framework CoreGraphics" "-framework ApplicationServices" "-framework Cocoa")
 endif()

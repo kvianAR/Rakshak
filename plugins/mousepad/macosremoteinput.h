@@ -19,6 +19,8 @@ public:
 
     bool handlePacket(const NetworkPacket &np) override;
     bool hasKeyboardSupport() override;
+    static void requestAccessibility();
+    void releaseMouse();
 
 private:
     void setMousePos(const QPoint &pos);

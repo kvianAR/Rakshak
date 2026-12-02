@@ -36,7 +36,20 @@ Kirigami.ScrollablePage {
         );
     }
 
+    DBusProperty {
+        id: remoteInput
+        object: root.currentDevice
+        read: "remoteInputActive"
+        defaultValue: false
+    }
+
     actions: [
+        Kirigami.Action {
+            text: i18n("Stop remote input")
+            icon.name: "process-stop"
+            visible: Qt.platform.os === "osx" && !!root.currentDevice && remoteInput.value
+            onTriggered: root.currentDevice.stopRemoteInput()
+        },
         Kirigami.Action {
             icon.name: "network-disconnect"
             onTriggered: {

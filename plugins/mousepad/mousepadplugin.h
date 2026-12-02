@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <QElapsedTimer>
+#include <QTimer>
 #include <config-mousepad.h>
 #include <core/kdeconnectplugin.h>
 
@@ -28,4 +30,13 @@ public:
 
 private:
     AbstractRemoteInput *m_impl;
+#ifdef Q_OS_MACOS
+    void refreshPermissions();
+    void endSession();
+    bool m_keyboardAllowed = false;
+    bool m_mouseAllowed = false;
+    QTimer m_idle;
+    QElapsedTimer m_budgetWindow;
+    int m_packetCount = 0;
+#endif
 };

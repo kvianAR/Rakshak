@@ -10,6 +10,7 @@
 #include <KLocalizedString>
 #include <KPluginFactory>
 #include <QGuiApplication>
+#include <QPointer>
 
 #if defined(Q_OS_WIN)
 #include "windowsremoteinput.h"
@@ -22,6 +23,10 @@
 #endif
 #endif
 
+#ifdef Q_OS_MACOS
+static QPointer<MousepadPlugin> activeInput;
+#endif
+
 K_PLUGIN_CLASS_WITH_JSON(MousepadPlugin, "kdeconnect_mousepad.json")
 
 MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
@@ -32,6 +37,18 @@ MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
     m_impl = new WindowsRemoteInput(this);
 #elif defined(Q_OS_MACOS)
     m_impl = new MacOSRemoteInput(this);
+    const auto readFlag = [this](const QString &key) { return config()->getBool(key, false); };
+    m_keyboardAllowed = readFlag(QStringLiteral("rakshakKeyboard"));
+    m_mouseAllowed = readFlag(QStringLiteral("rakshakMouse"));
+    m_idle.setSingleShot(true);
+    m_idle.setInterval(8000);
+    connect(&m_idle, &QTimer::timeout, this, &MousepadPlugin::endSession);
+    connect(config(), &KdeConnectPluginConfig::configChanged, this, &MousepadPlugin::refreshPermissions);
+    connect(device(), &Device::reachableChanged, this, [this] {
+        if (!device()->isReachable()) {
+            endSession();
+        }
+    });
 #else
     if (QGuiApplication::platformName().startsWith(QLatin1String("wayland"), Qt::CaseInsensitive)) {
         m_impl = new WaylandRemoteInput(this);
@@ -50,24 +67,93 @@ MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
 
 MousepadPlugin::~MousepadPlugin()
 {
+#ifdef Q_OS_MACOS
+    endSession();
+#endif
     delete m_impl;
 }
 
 void MousepadPlugin::receivePacket(const NetworkPacket &np)
 {
+#ifdef Q_OS_MACOS
+    if (!device()->isPaired() || !device()->isReachable() || (!m_keyboardAllowed && !m_mouseAllowed)) {
+        return;
+    }
+    auto *input = static_cast<MacOSRemoteInput *>(m_impl);
+    if (!input->hasKeyboardSupport()) {
+        endSession();
+        return;
+    }
+    const bool keyboard = np.has(QStringLiteral("specialKey")) || np.has(QStringLiteral("key"));
+    const bool mouse = np.has(QStringLiteral("dx")) || np.has(QStringLiteral("dy")) || np.has(QStringLiteral("x")) || np.has(QStringLiteral("y"))
+        || np.has(QStringLiteral("scroll")) || np.has(QStringLiteral("singleclick")) || np.has(QStringLiteral("doubleclick"))
+        || np.has(QStringLiteral("middleclick")) || np.has(QStringLiteral("rightclick")) || np.has(QStringLiteral("singlehold"))
+        || np.has(QStringLiteral("singlerelease"));
+    if (keyboard == mouse || (keyboard && !m_keyboardAllowed) || (mouse && !m_mouseAllowed) || (activeInput && activeInput != this)) {
+        return;
+    }
+
+    if (!m_budgetWindow.isValid() || m_budgetWindow.elapsed() >= 1000) {
+        m_budgetWindow.start();
+        m_packetCount = 0;
+    }
+    if (++m_packetCount > 300 && !np.get<bool>(QStringLiteral("singlerelease"))) {
+        return;
+    }
+    if (input->handlePacket(np)) {
+        activeInput = this;
+        const_cast<Device *>(device())->setRemoteInputActive(true);
+        m_idle.start();
+    }
+#else
     if (m_impl) {
         m_impl->handlePacket(np);
     }
+#endif
 }
 
 void MousepadPlugin::connected()
 {
     NetworkPacket np(PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE);
     if (m_impl) {
-        np.set<bool>(QStringLiteral("state"), m_impl->hasKeyboardSupport());
+        bool available = m_impl->hasKeyboardSupport();
+#ifdef Q_OS_MACOS
+        available = available && m_keyboardAllowed;
+#endif
+        np.set<bool>(QStringLiteral("state"), available);
     }
     sendPacket(np);
 }
+
+#ifdef Q_OS_MACOS
+void MousepadPlugin::endSession()
+{
+    if (activeInput != this) {
+        return;
+    }
+    static_cast<MacOSRemoteInput *>(m_impl)->releaseMouse();
+    activeInput.clear();
+    m_idle.stop();
+    const_cast<Device *>(device())->setRemoteInputActive(false);
+}
+
+void MousepadPlugin::refreshPermissions()
+{
+    const bool keyboard = config()->getBool(QStringLiteral("rakshakKeyboard"), false);
+    const bool mouse = config()->getBool(QStringLiteral("rakshakMouse"), false);
+    if ((keyboard && !m_keyboardAllowed) || (mouse && !m_mouseAllowed)) {
+        MacOSRemoteInput::requestAccessibility();
+    }
+    if ((!keyboard && m_keyboardAllowed) || (!mouse && m_mouseAllowed)) {
+        endSession();
+    }
+    m_keyboardAllowed = keyboard;
+    m_mouseAllowed = mouse;
+    if (device()->isReachable() && device()->isPaired()) {
+        connected();
+    }
+}
+#endif
 
 #include "moc_mousepadplugin.cpp"
 #include "mousepadplugin.moc"

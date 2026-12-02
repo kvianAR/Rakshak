@@ -406,6 +406,22 @@ void Device::privateReceivedPacket(const NetworkPacket &np)
     }
 }
 
+void Device::setRemoteInputActive(bool active)
+{
+    if (m_remoteInputActive != active) {
+        m_remoteInputActive = active;
+        Q_EMIT remoteInputActiveChanged(active);
+    }
+}
+
+void Device::stopRemoteInput()
+{
+    if (auto *receiver = plugin(QStringLiteral("kdeconnect_mousepad"))) {
+        receiver->config()->set(QStringLiteral("rakshakKeyboard"), false);
+        receiver->config()->set(QStringLiteral("rakshakMouse"), false);
+    }
+}
+
 PairState Device::pairState() const
 {
     return d->m_pairingHandler->pairState();

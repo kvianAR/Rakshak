@@ -7,13 +7,18 @@
 #include "macosremoteinput.h"
 
 #include <QCursor>
-#include <QDebug>
+#include <QGuiApplication>
+#include <QScreen>
+
+#include <cmath>
+
+#import <AppKit/AppKit.h>
 
 #include <CoreGraphics/CGEvent.h>
 #include <Carbon/Carbon.h>
 #include <ApplicationServices/ApplicationServices.h>
 
-int SpecialKeysMap[] = {
+static constexpr CGKeyCode SpecialKeysMap[] = {
     0,                  // Invalid
     kVK_Delete,         // 1
     kVK_Tab,            // 2
@@ -49,193 +54,187 @@ int SpecialKeysMap[] = {
     kVK_F12,            // 32
 };
 
-MacOSRemoteInput::MacOSRemoteInput(QObject* parent)
-    : AbstractRemoteInput(parent)
+namespace
 {
-    // Ask user to enable accessibility API
-    NSDictionary *options = @{(id)kAXTrustedCheckOptionPrompt: @YES};
-    if (!AXIsProcessTrustedWithOptions((CFDictionaryRef)options)) {
-        qWarning() << "kdeconnectd is not set as a trusted accessibility, mousepad and keyboard will not work";
+void post(CGEventRef event)
+{
+    if (event) {
+        CGEventPost(kCGHIDEventTap, event);
+        CFRelease(event);
     }
 }
 
-bool MacOSRemoteInput::handlePacket(const NetworkPacket& np)
+void mouseEvent(CGEventType type, CGMouseButton button, const QPoint &position, int count = 1)
 {
-    // Return if not trusted
+    CGEventRef event = CGEventCreateMouseEvent(nullptr, type, CGPointMake(position.x(), position.y()), button);
+    if (event) {
+        CGEventSetIntegerValueField(event, kCGMouseEventClickState, count);
+        post(event);
+    }
+}
+
+int shortcutKeyCode(const QString &key)
+{
+    static constexpr CGKeyCode letters[] = {
+        kVK_ANSI_A, kVK_ANSI_B, kVK_ANSI_C, kVK_ANSI_D, kVK_ANSI_E, kVK_ANSI_F, kVK_ANSI_G, kVK_ANSI_H, kVK_ANSI_I, kVK_ANSI_J, kVK_ANSI_K, kVK_ANSI_L,
+        kVK_ANSI_M, kVK_ANSI_N, kVK_ANSI_O, kVK_ANSI_P, kVK_ANSI_Q, kVK_ANSI_R, kVK_ANSI_S, kVK_ANSI_T, kVK_ANSI_U, kVK_ANSI_V, kVK_ANSI_W, kVK_ANSI_X,
+        kVK_ANSI_Y, kVK_ANSI_Z,
+    };
+    static constexpr CGKeyCode digits[] = {
+        kVK_ANSI_0, kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9,
+    };
+    if (key.length() != 1) {
+        return -1;
+    }
+    const auto c = key.front().toLower().unicode();
+    if (c >= 'a' && c <= 'z') {
+        return letters[c - 'a'];
+    }
+    if (c >= '0' && c <= '9') {
+        return digits[c - '0'];
+    }
+    return -1;
+}
+
+bool keyboardEvent(const NetworkPacket &np)
+{
+    const int special = np.get<int>(QStringLiteral("specialKey"));
+    const QString key = np.get<QString>(QStringLiteral("key"));
+    if (key.size() > 64 || special < 0 || special >= int(std::size(SpecialKeysMap)) || (special == 0 && key.isEmpty())) {
+        return false;
+    }
+    CGEventFlags flags = 0;
+    if (np.get<bool>(QStringLiteral("ctrl"))) {
+        flags |= kCGEventFlagMaskControl;
+    }
+    if (np.get<bool>(QStringLiteral("alt"))) {
+        flags |= kCGEventFlagMaskAlternate;
+    }
+    if (np.get<bool>(QStringLiteral("shift"))) {
+        flags |= kCGEventFlagMaskShift;
+    }
+    if (np.get<bool>(QStringLiteral("super"))) {
+        flags |= kCGEventFlagMaskCommand;
+    }
+    const int shortcut = shortcutKeyCode(key);
+    const bool physicalKey = special || (shortcut >= 0 && (flags & (kCGEventFlagMaskCommand | kCGEventFlagMaskControl | kCGEventFlagMaskAlternate)));
+    const CGKeyCode code = special ? SpecialKeysMap[special] : physicalKey ? CGKeyCode(shortcut) : 0;
+    if (special && !code) {
+        return false;
+    }
+    CGEventRef down = CGEventCreateKeyboardEvent(nullptr, code, true);
+    CGEventRef up = CGEventCreateKeyboardEvent(nullptr, code, false);
+    if (!down || !up) {
+        if (down) {
+            CFRelease(down);
+        }
+        if (up) {
+            CFRelease(up);
+        }
+        return false;
+    }
+    if (!physicalKey) {
+        CGEventKeyboardSetUnicodeString(down, key.size(), key.utf16());
+        CGEventKeyboardSetUnicodeString(up, key.size(), key.utf16());
+    }
+    CGEventSetFlags(down, flags);
+    CGEventSetFlags(up, flags);
+    post(down);
+    post(up);
+    return true;
+}
+}
+
+MacOSRemoteInput::MacOSRemoteInput(QObject *parent)
+    : AbstractRemoteInput(parent)
+{
+}
+
+void MacOSRemoteInput::requestAccessibility()
+{
+    NSDictionary *options = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @YES};
+    AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+}
+
+bool MacOSRemoteInput::hasKeyboardSupport()
+{
+    return AXIsProcessTrusted();
+}
+
+void MacOSRemoteInput::releaseMouse()
+{
+    if (m_leftButtonPressed) {
+        mouseEvent(kCGEventLeftMouseUp, kCGMouseButtonLeft, QCursor::pos());
+        m_leftButtonPressed = false;
+    }
+}
+
+bool MacOSRemoteInput::handlePacket(const NetworkPacket &np)
+{
     if (!AXIsProcessTrusted()) {
         return false;
     }
+    if (np.has(QStringLiteral("key")) || np.has(QStringLiteral("specialKey"))) {
+        return keyboardEvent(np);
+    }
 
-    float dx = np.get<float>(QStringLiteral("dx"), 0);
-    float dy = np.get<float>(QStringLiteral("dy"), 0);
-    float x = np.get<float>(QStringLiteral("x"), 0);
-    float y = np.get<float>(QStringLiteral("y"), 0);
+    const QPoint pos = QCursor::pos();
+    const auto set = [&np](const QString &key) { return np.get<bool>(key); };
+    const double dx = np.get<double>(QStringLiteral("dx"));
+    const double dy = np.get<double>(QStringLiteral("dy"));
 
-    bool isSingleClick = np.get<bool>(QStringLiteral("singleclick"), false);
-    bool isDoubleClick = np.get<bool>(QStringLiteral("doubleclick"), false);
-    bool isMiddleClick = np.get<bool>(QStringLiteral("middleclick"), false);
-    bool isRightClick = np.get<bool>(QStringLiteral("rightclick"), false);
-    bool isSingleHold = np.get<bool>(QStringLiteral("singlehold"), false);
-    bool isSingleRelease = np.get<bool>(QStringLiteral("singlerelease"), false);
-    bool isScroll = np.get<bool>(QStringLiteral("scroll"), false);
-    QString key = np.get<QString>(QStringLiteral("key"), QLatin1String(""));
-    int specialKey = np.get<int>(QStringLiteral("specialKey"), 0);
-    bool validSpecialKey = (specialKey > 0 && specialKey < (int)std::size(SpecialKeysMap));
-
-    if (isSingleClick || isDoubleClick || isMiddleClick || isRightClick || isSingleHold || isSingleRelease || isScroll || !key.isEmpty() || specialKey) {
-        QPoint point = QCursor::pos();
-
-        if (isSingleClick) {
-            CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, CGPointMake(point.x(), point.y()), kCGMouseButtonLeft);
-            CGEventPost(kCGHIDEventTap, event);
-            CGEventSetType(event, kCGEventLeftMouseUp);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
-            m_leftButtonPressed = false;
-        } else if (isDoubleClick) {
-            CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, CGPointMake(point.x(), point.y()), kCGMouseButtonLeft);
-            CGEventPost(kCGHIDEventTap, event);
-            CGEventSetType(event, kCGEventLeftMouseUp);
-            CGEventPost(kCGHIDEventTap, event);
-
-            /* Key to access an integer field that contains the mouse button click
-            state. A click state of 1 represents a single click. A click state of 2
-            represents a double-click. A click state of 3 represents a
-            triple-click. */
-            CGEventSetIntegerValueField(event, kCGMouseEventClickState, 2);
-
-            CGEventSetType(event, kCGEventLeftMouseDown);
-            CGEventPost(kCGHIDEventTap, event);
-            CGEventSetType(event, kCGEventLeftMouseUp);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
-            m_leftButtonPressed = false;
-        } else if (isMiddleClick) {
-            CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventOtherMouseDown, CGPointMake(point.x(), point.y()), kCGMouseButtonLeft);
-            CGEventPost(kCGHIDEventTap, event);
-            CGEventSetType(event, kCGEventOtherMouseUp);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
-        } else if (isRightClick) {
-            CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventRightMouseDown, CGPointMake(point.x(), point.y()), kCGMouseButtonLeft);
-            CGEventPost(kCGHIDEventTap, event);
-            CGEventSetType(event, kCGEventRightMouseUp);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
-        } else if (isSingleHold) {
-            CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, CGPointMake(point.x(), point.y()), kCGMouseButtonLeft);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
+    if (set(QStringLiteral("singlerelease"))) {
+        releaseMouse();
+    } else if (set(QStringLiteral("singlehold"))) {
+        if (!m_leftButtonPressed) {
+            mouseEvent(kCGEventLeftMouseDown, kCGMouseButtonLeft, pos);
             m_leftButtonPressed = true;
-        } else if (isSingleRelease) {
-            CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, CGPointMake(point.x(), point.y()), kCGMouseButtonLeft);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
-            m_leftButtonPressed = false;
-        } else if (isScroll) {
-            CGEventRef event = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitPixel, 1, dy);
-            CGEventPost(kCGHIDEventTap, event);
-            CFRelease(event);
-        } else if (!key.isEmpty() || validSpecialKey) {
-            // Get function keys
-            bool ctrl = np.get<bool>(QStringLiteral("ctrl"), false);
-            bool alt = np.get<bool>(QStringLiteral("alt"), false);
-            bool shift = np.get<bool>(QStringLiteral("shift"), false);
-            bool super = np.get<bool>(QStringLiteral("super"), false);
-
-
-            if (ctrl) {
-                CGEventRef ctrlEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Control, true);
-                CGEventPost(kCGHIDEventTap, ctrlEvent);
-                CFRelease(ctrlEvent);
-            }
-            if (alt) {
-                CGEventRef optionEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Option, true);
-                CGEventPost(kCGHIDEventTap, optionEvent);
-                CFRelease(optionEvent);
-            }
-            if (shift) {
-                CGEventRef shiftEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Shift, true);
-                CGEventPost(kCGHIDEventTap, shiftEvent);
-                CFRelease(shiftEvent);
-            }
-            if (super) {
-                CGEventRef commandEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Command, true);
-                CGEventPost(kCGHIDEventTap, commandEvent);
-                CFRelease(commandEvent);
-            }
-
-            // Keys
-            if (validSpecialKey)
-            {
-                CGEventRef specialKeyDownEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)SpecialKeysMap[specialKey], true),
-                           specialKeyUpEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)SpecialKeysMap[specialKey], false);
-
-                CGEventPost(kCGHIDEventTap, specialKeyDownEvent);
-                CGEventPost(kCGHIDEventTap, specialKeyUpEvent);
-
-                CFRelease(specialKeyDownEvent);
-                CFRelease(specialKeyUpEvent);
-            } else {
-                for (int i = 0; i < key.length(); i++) {
-                    const UniChar unicharData = (const UniChar)key.at(i).unicode();
-
-                    CGEventRef event = CGEventCreateKeyboardEvent(NULL, 0, true);
-
-                    CGEventKeyboardSetUnicodeString(event, 1, &unicharData);
-                    CGEventPost(kCGSessionEventTap, event);
-
-                    CFRelease(event);
-                }
-
-            }
-
-            if (ctrl) {
-                CGEventRef ctrlEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Control, false);
-                CGEventPost(kCGHIDEventTap, ctrlEvent);
-                CFRelease(ctrlEvent);
-            }
-            if (alt) {
-                CGEventRef optionEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Option, false);
-                CGEventPost(kCGHIDEventTap, optionEvent);
-                CFRelease(optionEvent);
-            }
-            if (shift) {
-                CGEventRef shiftEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Shift, false);
-                CGEventPost(kCGHIDEventTap, shiftEvent);
-                CFRelease(shiftEvent);
-            }
-            if (super) {
-                CGEventRef commandEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)kVK_Command, false);
-                CGEventPost(kCGHIDEventTap, commandEvent);
-                CFRelease(commandEvent);
-            }
-
         }
-    } else { //Is a mouse move event
-        if (dx || dy) {
-            QPoint point = QCursor::pos();
-            setMousePos(QPoint(point.x() + (int)dx, point.y() + (int)dy));
-        } else if (np.has(QStringLiteral("x")) || np.has(QStringLiteral("y"))) {
-            setMousePos(QPoint((int)x, (int)y));
+    } else if (set(QStringLiteral("singleclick")) || set(QStringLiteral("doubleclick"))) {
+        releaseMouse();
+        const int clicks = set(QStringLiteral("doubleclick")) ? 2 : 1;
+        for (int count = 1; count <= clicks; ++count) {
+            mouseEvent(kCGEventLeftMouseDown, kCGMouseButtonLeft, pos, count);
+            mouseEvent(kCGEventLeftMouseUp, kCGMouseButtonLeft, pos, count);
         }
+    } else if (set(QStringLiteral("rightclick"))) {
+        mouseEvent(kCGEventRightMouseDown, kCGMouseButtonRight, pos);
+        mouseEvent(kCGEventRightMouseUp, kCGMouseButtonRight, pos);
+    } else if (set(QStringLiteral("middleclick"))) {
+        mouseEvent(kCGEventOtherMouseDown, kCGMouseButtonCenter, pos);
+        mouseEvent(kCGEventOtherMouseUp, kCGMouseButtonCenter, pos);
+    } else if (!std::isfinite(dx) || !std::isfinite(dy)) {
+        return false;
+    } else if (set(QStringLiteral("scroll"))) {
+        post(CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitPixel, 2, int(qBound(-1200.0, dy, 1200.0)), int(qBound(-1200.0, dx, 1200.0))));
+    } else if (dx || dy) {
+        setMousePos(pos + QPoint(int(qBound(-3000.0, dx, 3000.0)), int(qBound(-3000.0, dy, 3000.0))));
+    } else if (np.has(QStringLiteral("x")) && np.has(QStringLiteral("y"))) {
+        const double x = np.get<double>(QStringLiteral("x"));
+        const double y = np.get<double>(QStringLiteral("y"));
+        if (!std::isfinite(x) || !std::isfinite(y) || std::abs(x) > 100000 || std::abs(y) > 100000) {
+            return false;
+        }
+        setMousePos(QPoint(int(x), int(y)));
+    } else {
+        return false;
     }
     return true;
 }
 
-bool MacOSRemoteInput::hasKeyboardSupport() {
-    return true;
-}
-
-void MacOSRemoteInput::setMousePos(const QPoint &pos)
+void MacOSRemoteInput::setMousePos(const QPoint &requested)
 {
+    QPoint pos = requested;
+    if (!QGuiApplication::screenAt(pos)) {
+        const auto *current = QGuiApplication::screenAt(QCursor::pos());
+        if (!current) {
+            return;
+        }
+        const QRect geometry = current->geometry();
+        pos = QPoint(qBound(geometry.left(), pos.x(), geometry.right()), qBound(geometry.top(), pos.y(), geometry.bottom()));
+    }
     if (m_leftButtonPressed) {
-        // Moving the cursor via QCursor::setPos() with a button pressed does not
-        // generate a kCGEventLeftMouseDragged event, so without this apps never
-        // see a "mouse dragged" event and the mouse moves without dragging anything.
-        CGEventRef event = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDragged, CGPointMake(pos.x(), pos.y()), kCGMouseButtonLeft);
-        CGEventPost(kCGHIDEventTap, event);
-        CFRelease(event);
+        mouseEvent(kCGEventLeftMouseDragged, kCGMouseButtonLeft, pos);
     } else {
         QCursor::setPos(pos);
     }
