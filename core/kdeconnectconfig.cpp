@@ -285,6 +285,17 @@ void KdeConnectConfig::setNetworkMode(const QString &mode)
     d->m_config->sync();
 }
 
+bool KdeConnectConfig::embeddedTailnetEnabled() const
+{
+    return d->m_config->value(QStringLiteral("rakshakEmbeddedTailnet"), false).toBool();
+}
+
+void KdeConnectConfig::setEmbeddedTailnetEnabled(bool enabled)
+{
+    d->m_config->setValue(QStringLiteral("rakshakEmbeddedTailnet"), enabled);
+    d->m_config->sync();
+}
+
 bool KdeConnectConfig::clipboardEnabled() const
 {
     return d->m_config->value(QStringLiteral("rakshakClipboardEnabled"), true).toBool();

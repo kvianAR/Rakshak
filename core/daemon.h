@@ -55,6 +55,9 @@ public Q_SLOTS:
     Q_SCRIPTABLE void forceOnNetworkChange();
 
     /// don't try to turn into Q_PROPERTY, it doesn't work
+    Q_SCRIPTABLE QString tailnetStatus() const;
+    Q_SCRIPTABLE void tailnetAction(const QString &action);
+    Q_SCRIPTABLE void addTailnetPeer(const QString &address);
     Q_SCRIPTABLE QString networkMode() const;
     Q_SCRIPTABLE void setNetworkMode(const QString &mode);
     Q_SCRIPTABLE bool clipboardEnabled() const;
@@ -82,6 +85,7 @@ Q_SIGNALS:
     Q_SCRIPTABLE void deviceRemoved(const QString &id); // Note that paired devices will never be removed
     Q_SCRIPTABLE void deviceVisibilityChanged(const QString &id, bool isVisible);
     Q_SCRIPTABLE void deviceListChanged(); // Emitted when any of deviceAdded, deviceRemoved or deviceVisibilityChanged is emitted
+    Q_SCRIPTABLE void tailnetStatusChanged();
     Q_SCRIPTABLE void networkModeChanged(const QString &mode);
     Q_SCRIPTABLE void clipboardEnabledChanged(bool enabled);
     Q_SCRIPTABLE void announcedNameChanged(const QString &announcedName);

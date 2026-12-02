@@ -8,13 +8,23 @@ Quit KDE Connect before opening Rakshak. Copy Rakshak.app into Applications on e
 
 A new device identity requires an accessible login Keychain. Existing device keys can be migrated to Keychain from the original profile. The old private key file is retained for recovery. The app stops at startup if an identity recorded as stored in Keychain cannot be loaded. Review any login Keychain prompt for Rakshak or its daemon, especially after installing a new developer build.
 
+## Connect two Macs from Rakshak
+
+1. On both Macs, open **Settings → Private network inside Rakshak** and click **Connect private network**. A bundled Tailscale SDK helper starts with Rakshak after enabling this setting.
+2. Click **Sign in to Tailscale** and approve the node in your browser. Use the same tailnet on both Macs. Your organization may require approval for the new nodes. Rakshak displays its own private IP when connected.
+3. On either Mac, select the other Mac under **Private network device** and click **Discover selected device**. Go back to **Devices**, choose the discovered peer, and complete KDE Connect pairing. Repeat discovery from the other Mac if your network policy allows only one direction.
+4. For an intentional different-Wi-Fi check, choose **Private network** under **Settings → Connection → Network mode** on both Macs. In **Auto**, a healthy same-Wi-Fi link can take priority.
+5. **Disconnect private network** ends Rakshak's private sessions and keeps sign-in for next time. **Sign out of Tailscale** releases the current login. **Quit** ends the embedded process.
+
+Both Macs use just Rakshak for day-to-day private connections. Each installation joins Tailscale as its own node with its own address. Browser-based Tailscale sign-in is required initially. Rakshak uses only TCP and UDP traffic needed by its KDE Connect features; the embedded node does not configure a system VPN, advertise an exit node, or route traffic for other apps.
+
 ## LAN, private networks and phones
 
 - **LAN** discovers compatible devices on directly connected local subnets.
 - **Private network** exchanges discovery with Tailscale peer addresses using the existing KDE Connect encrypted transport.
 - **Auto** enables both routes and prefers an established LAN link over a private link for the same device.
 - On each Mac, add peer Tailnet IPs or full `*.ts.net` MagicDNS names in **Settings → Connection → Manual peers**. Separate multiple entries with commas. Press Return and refresh devices. Both peers must be reachable through the authorized private network. Avoid configuring router port forwarding.
-- Install the official Tailscale app separately on each Mac and the phone, join the same permitted tailnet, and confirm its policy permits peer communication. In the official phone KDE Connect app, add the Mac's Tailnet IPv4 address manually if the app offers that control. Approve pairing and compare the verification displayed on both endpoints.
+- For the stock phone app over mobile data, connect that phone with the official Tailscale client on the same tailnet. The stock KDE Connect phone app needs its own OS network route because Rakshak runs only on the Macs. Add the reachable Rakshak node's Tailnet IPv4 address manually if the phone app offers that control. Approve pairing and compare the verification on both endpoints. The embedded Mac transport uses IPv4. External Tailnet addresses remain supported in the existing Manual peers workflow.
 - Original phone clipboard behaviour depends on Android or iOS and on the installed KDE Connect version. Use **Send Clipboard** on Android when its OS restricts background clipboard reads. The phone has no Rakshak screen sharing action.
 - The periodic offline retry uses configured peer destinations. **Retry when offline** excludes that device from triggering the periodic retry. Discovery initiated by another device, a network change, or Refresh is still possible. **Disconnect network** pauses the peer in this run until you choose **Reconnect**, restart Rakshak, or remove the pairing.
 - MagicDNS resolution accepts only Tailscale IPv4 and IPv6 result ranges. The Private profile is intended for Tailscale and compatible tailnets. It does not recognize arbitrary routed subnets as private networks.
@@ -29,7 +39,7 @@ A new device identity requires an accessible login Keychain. Existing device key
 
 ## Build from this source
 
-Use a native ARM64 KDE Craft prefix with the KDE Connect blueprint and macOS SDK. See the KDE Craft instructions for installation and compiler prerequisites. Run these commands in a Bash shell from the checkout.
+Use a native ARM64 KDE Craft prefix with the KDE Connect blueprint, macOS SDK and Go 1.27.4 or newer (or Go toolchain download enabled). The bundled helper uses the official Tailscale SDK pinned in `tailnet/go.mod`. See the KDE Craft instructions for installation and compiler prerequisites. Run these commands in a Bash shell from the checkout.
 
 ```bash
 export RAKSHAK_SOURCE="$PWD"

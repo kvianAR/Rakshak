@@ -21,3 +21,11 @@ set(backends_kdeconnect_SRCS
     ${backends_kdeconnect_SRCS}
     PARENT_SCOPE
 )
+
+if (APPLE)
+    set(backends_kdeconnect_SRCS
+        ${backends_kdeconnect_SRCS}
+        backends/lan/rakshaktailnet.cpp
+        PARENT_SCOPE
+    )
+endif()

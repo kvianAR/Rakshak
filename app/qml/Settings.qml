@@ -13,6 +13,14 @@ Kirigami.ScrollablePage
 {
     id: page
     title: i18nc("@title:window", "Settings")
+    readonly property var tailnet: JSON.parse(tailnetProperty.value ?? "{}")
+
+    DBusProperty {
+        id: tailnetProperty
+        object: DaemonDbusInterface
+        read: "tailnetStatus"
+        defaultValue: "{}"
+    }
 
     ColumnLayout
     {
@@ -79,6 +87,82 @@ Kirigami.ScrollablePage
                     DaemonDbusInterface.setCustomDevices(hosts);
                 }
                 placeholderText: i18n("Tailnet IP or full MagicDNS name")
+            }
+        }
+
+        FormCard.FormHeader {
+            visible: Qt.platform.os === "osx"
+            title: i18nc("@title:group", "Private network inside Rakshak")
+        }
+
+        FormCard.FormCard {
+            visible: Qt.platform.os === "osx"
+
+            FormCard.FormTextDelegate {
+                text: {
+                    switch (page.tailnet.state) {
+                    case "Running": return i18n("Connected • %1", page.tailnet.ip ?? "");
+                    case "Starting": return i18n("Starting the private network…");
+                    case "NeedsLogin": return i18n("Sign in to connect this Mac");
+                    case "NeedsMachineAuth": return i18n("Waiting for the tailnet administrator to approve this device");
+                    case "Error": return i18n("Private network failed to start. Try connecting again.");
+                    default: return i18n("Private network is off");
+                    }
+                }
+            }
+
+            FormCard.FormButtonDelegate {
+                text: page.tailnet.state === "Error" ? i18n("Retry private network") : i18n("Connect private network")
+                visible: !["Running", "Starting", "NeedsLogin", "NeedsMachineAuth"].includes(page.tailnet.state)
+                onClicked: {
+                    if (networkModeProperty.value === "lan") {
+                        DaemonDbusInterface.setNetworkMode("auto");
+                    }
+                    DaemonDbusInterface.tailnetAction("connect");
+                }
+            }
+
+            FormCard.FormButtonDelegate {
+                text: i18n("Sign in to Tailscale")
+                visible: !!page.tailnet.url || page.tailnet.state === "NeedsLogin"
+                onClicked: {
+                    if (page.tailnet.url) {
+                        Qt.openUrlExternally(page.tailnet.url);
+                    } else {
+                        DaemonDbusInterface.tailnetAction("login");
+                    }
+                }
+            }
+
+            FormCard.FormComboBoxDelegate {
+                id: privatePeer
+                text: i18n("Private network device")
+                visible: page.tailnet.state === "Running" && count > 0
+                model: (page.tailnet.peers ?? []).map(peer => peer.name + (peer.online ? "" : " • " + i18n("Offline")))
+                currentIndex: 0
+            }
+
+            FormCard.FormButtonDelegate {
+                text: i18n("Discover selected device")
+                visible: page.tailnet.state === "Running" && privatePeer.count > 0
+                onClicked: {
+                    const peer = page.tailnet.peers[privatePeer.currentIndex];
+                    if (peer) {
+                        DaemonDbusInterface.addTailnetPeer(peer.ip);
+                    }
+                }
+            }
+
+            FormCard.FormButtonDelegate {
+                text: i18n("Disconnect private network")
+                visible: ["Running", "Starting", "NeedsLogin", "NeedsMachineAuth"].includes(page.tailnet.state)
+                onClicked: DaemonDbusInterface.tailnetAction("disconnect")
+            }
+
+            FormCard.FormButtonDelegate {
+                text: i18n("Sign out of Tailscale")
+                visible: page.tailnet.state === "Running"
+                onClicked: DaemonDbusInterface.tailnetAction("logout")
             }
         }
 

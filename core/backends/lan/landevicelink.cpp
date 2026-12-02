@@ -58,12 +58,17 @@ bool LanDeviceLink::isConnected() const
     return m_socket->state() == QAbstractSocket::ConnectedState;
 }
 
+bool LanDeviceLink::usesEmbeddedTailnet() const
+{
+    return LanLinkProvider::usesEmbeddedTailnet(m_socket);
+}
+
 QHostAddress LanDeviceLink::hostAddress() const
 {
     if (!m_socket) {
         return QHostAddress::Null;
     }
-    QHostAddress addr = m_socket->peerAddress();
+    QHostAddress addr = LanLinkProvider::peerAddress(m_socket);
     if (addr.protocol() == QAbstractSocket::IPv6Protocol) {
         bool success;
         QHostAddress convertedAddr = QHostAddress(addr.toIPv4Address(&success));
@@ -92,7 +97,8 @@ bool LanDeviceLink::sendPacket(NetworkPacket &np)
         }
 
         if (!m_compositeUploadJob || !m_compositeUploadJob->isRunning()) {
-            m_compositeUploadJob = new CompositeUploadJob(device, true);
+            m_compositeUploadJob =
+                new CompositeUploadJob(device, true, usesEmbeddedTailnet() ? qobject_cast<LanLinkProvider *>(parent()) : nullptr, hostAddress());
         }
 
         m_compositeUploadJob->addSubjob(new UploadJob(np));
@@ -109,7 +115,8 @@ bool LanDeviceLink::sendPacket(NetworkPacket &np)
             return false;
         }
 
-        CompositeUploadJob *fireAndForgetJob = new CompositeUploadJob(device, false);
+        CompositeUploadJob *fireAndForgetJob =
+            new CompositeUploadJob(device, false, usesEmbeddedTailnet() ? qobject_cast<LanLinkProvider *>(parent()) : nullptr, hostAddress());
         fireAndForgetJob->addSubjob(new UploadJob(np));
         fireAndForgetJob->start();
 
@@ -165,8 +172,14 @@ void LanDeviceLink::dataReceived()
             // Needs investigation and upstreaming of the fix. QTBUG-62257
             connect(socket.data(), &QAbstractSocket::disconnected, socket.data(), &QAbstractSocket::readChannelFinished);
 
-            const QString address = m_socket->peerAddress().toString();
-            socket->connectToHostEncrypted(address, port, QIODevice::ReadWrite);
+            const auto address = hostAddress();
+            if (usesEmbeddedTailnet()) {
+                auto *provider = qobject_cast<LanLinkProvider *>(parent());
+                if (!provider || !provider->configureTailnetSocket(socket.data(), address)) {
+                    continue;
+                }
+            }
+            socket->connectToHostEncrypted(address.toString(), port, QIODevice::ReadWrite);
             packet.setPayload(socket, packet.payloadSize());
         }
 

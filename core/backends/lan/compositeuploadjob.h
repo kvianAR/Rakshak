@@ -11,16 +11,18 @@
 #include "server.h"
 #include "uploadjob.h"
 #include <KCompositeJob>
+#include <QHostAddress>
 #include <QTimer>
 
 class Device;
+class LanLinkProvider;
 
 class KDECONNECTCORE_EXPORT CompositeUploadJob : public KCompositeJob
 {
     Q_OBJECT
 
 public:
-    explicit CompositeUploadJob(Device *device, bool displayNotification);
+    explicit CompositeUploadJob(Device *device, bool displayNotification, LanLinkProvider *overlay = nullptr, const QHostAddress &peer = {});
 
     void start() override;
     QVariantMap transferInfo();
@@ -55,6 +57,8 @@ private:
     quint16 m_port;
     Device *m_device;
     bool m_running;
+    LanLinkProvider *const m_overlay;
+    const QHostAddress m_peer;
     QTimer m_timeout;
     int m_currentJobNum;
     int m_totalJobs;

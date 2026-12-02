@@ -82,7 +82,9 @@ void Daemon::init()
         d->m_linkProviders.insert(new LoopbackLinkProvider(false));
         qCDebug(KDECONNECT_CORE) << "Constructed LoopbackLink Backend";
     } else {
-        d->m_linkProviders.insert(new LanLinkProvider(false, disabledLinkProviders.contains(QStringLiteral("lan"))));
+        auto *lan = new LanLinkProvider(false, disabledLinkProviders.contains(QStringLiteral("lan")));
+        connect(lan, &LanLinkProvider::tailnetStatusChanged, this, &Daemon::tailnetStatusChanged);
+        d->m_linkProviders.insert(lan);
         qCDebug(KDECONNECT_CORE) << "Constructed LanLinkProvider Backend";
 #ifdef KDECONNECT_BLUETOOTH
         d->m_linkProviders.insert(new BluetoothLinkProvider(disabledLinkProviders.contains(QStringLiteral("bluetooth"))));
@@ -300,6 +302,40 @@ void Daemon::setCustomDevices(const QStringList &addresses)
 QStringList Daemon::customDevices() const
 {
     return KdeConnectConfig::instance().customDevices();
+}
+
+QString Daemon::tailnetStatus() const
+{
+    for (auto *provider : getLinkProviders()) {
+        if (auto *lan = qobject_cast<LanLinkProvider *>(provider)) {
+            return lan->tailnetStatus();
+        }
+    }
+    return QStringLiteral("{}");
+}
+
+void Daemon::tailnetAction(const QString &action)
+{
+    for (auto *provider : getLinkProviders()) {
+        if (auto *lan = qobject_cast<LanLinkProvider *>(provider)) {
+            lan->tailnetAction(action);
+        }
+    }
+}
+
+void Daemon::addTailnetPeer(const QString &address)
+{
+    const QHostAddress peer(address);
+    if (!LanLinkProvider::isPrivateOverlay(peer) || peer.protocol() != QAbstractSocket::IPv4Protocol) {
+        return;
+    }
+    auto addresses = customDevices();
+    if (addresses.contains(peer.toString())) {
+        forceOnNetworkChange();
+    } else if (addresses.size() < 100) {
+        addresses.append(peer.toString());
+        setCustomDevices(addresses);
+    }
 }
 
 QString Daemon::networkMode() const

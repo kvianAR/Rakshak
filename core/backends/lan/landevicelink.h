@@ -29,6 +29,7 @@ public:
     void reset(QSslSocket *socket);
     void disconnectLink();
     bool isConnected() const;
+    bool usesEmbeddedTailnet() const;
 
     bool sendPacket(NetworkPacket &np) override;
 

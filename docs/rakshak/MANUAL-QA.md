@@ -6,7 +6,7 @@
 
 1. **Mac A** aur **Mac B** par original KDE Connect quit karo, phir dono par same Rakshak build open karo. Phone par official KDE Connect use karo. App icon Finder, Dock aur menu bar mein verify karo. Light/Dark Mode aur app version bhi check karo.
 2. Pehle same Wi-Fi par pair karo. Dono devices par displayed pairing verification match honi chahiye. Reject, accept, unpair aur pair again bhi verify karo.
-3. Alag network waale runs ke liye three devices ko apne authorized Tailscale network mein connect karo. Mac settings mein peer Tailnet IP ya full MagicDNS hostname add karo. Phone ke official KDE Connect mein Mac ka Tailnet IP manually add karo. Private permission ko Rakshak pairing ke saath verify karo.
+3. Mac A aur B dono par **Settings → Private network inside Rakshak → Connect private network** dabao. **Sign in to Tailscale** se browser approval complete karo aur dono Macs ko same tailnet mein approve karo. Dono par **Connected** aur apna alag private IP dikhega. Doosra Mac select karke **Discover selected device** dabao aur **Devices** mein KDE pairing complete karo. Phone wale run ke liye phone par official Tailscale se same tailnet join karo aur stock KDE Connect mein Mac ka Rakshak private IP add karo.
 4. **Permission test** ke liye Mac receiving side par Accessibility aur Screen Recording alag grant/revoke karo. System Settings prompt se daemon identify karo. Testing ke baad grants aur sessions apni preference par restore karo.
 
 ## Network scenarios
@@ -14,7 +14,7 @@
 | Run | Devices and path | Expected result |
 |---|---|---|
 | 1 | A ↔ B on same Wi-Fi, LAN | Discovery, matched pairing and LAN label |
-| 2 | A ↔ B on different Wi-Fi networks, Private | Manual Tailnet IP works. Repeat with full MagicDNS and check Private Network label |
+| 2 | A ↔ B on different Wi-Fi networks, Private | Both use embedded sign-in, discover one another without typing the IP, then pair. Check Private Network label |
 | 3 | A ↔ stock phone on same Wi-Fi | Discover, pair, exchange text/files, inspect only compatible device actions |
 | 4 | A on Wi-Fi ↔ stock phone on LTE/5G, both on Tailscale | With Wi-Fi off on phone, try pairing by the Mac's Tailnet IPv4 and repeat phone clipboard/file tests |
 | 5 | A → B plus phone, three different connections | B and phone can both be paired and receive fresh A clipboard in the same run |
@@ -22,6 +22,13 @@
 | 7 | A ↔ B, interrupt one device for 30 seconds | Device goes offline. Check auto retry, manual reconnect and fresh clipboard after recovery |
 | 8 | A disconnects B from device page | Session closes and stays paused until Reconnect. Confirm the two devices reconnect on demand |
 | 9 | Devices on network but unpaired or unpaired during session | File, input, screen, and clipboard access require pairing and end on unpair |
+
+## Embedded private connection
+
+- Run with the standalone Tailscale Mac app quit or absent on both Macs. Verify that Connect, browser approval, node status, and peer selection work from Rakshak.
+- Approve one node and leave the other in sign-in or administrator approval. Expect no private pairing until both are connected and tailnet policy permits access.
+- Quit or click Disconnect on Mac B during a transfer. B should go offline, and reconnect should reuse the sign-in. Sign out, then confirm a new browser sign-in is needed.
+- Transfer ordinary files and text both ways over the embedded path, then try clipboard, remote input and screen sharing. Disconnect and repeat on LAN to check the original path.
 
 ## Clipboard
 

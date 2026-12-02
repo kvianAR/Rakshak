@@ -7,6 +7,7 @@
 #ifndef LANLINKPROVIDER_H
 #define LANLINKPROVIDER_H
 
+#include <functional>
 #include <memory>
 
 #include <QNetworkInformation>
@@ -22,6 +23,8 @@
 #include "landevicelink.h"
 #include "mdnsdiscovery.h"
 #include "server.h"
+
+class RakshakTailnet;
 
 class KDECONNECTCORE_EXPORT LanLinkProvider : public LinkProvider
 {
@@ -56,6 +59,12 @@ public:
     void refreshNetworkMode();
     void setPausedByUser(const QString &id, bool paused);
     static bool isPrivateOverlay(const QHostAddress &address);
+    static QHostAddress peerAddress(const QSslSocket *socket);
+    static bool usesEmbeddedTailnet(const QSslSocket *socket);
+    QString tailnetStatus() const;
+    void tailnetAction(const QString &action);
+    bool configureTailnetSocket(QSslSocket *socket, const QHostAddress &target) const;
+    bool registerTailnetPayload(quint16 port, const QHostAddress &peer, QObject *owner, const std::function<void()> &ready);
 
     static void configureSslSocket(QSslSocket *socket, const QString &deviceId, bool isDeviceTrusted);
     static void configureSocket(QSslSocket *socket);
@@ -76,6 +85,10 @@ public Q_SLOTS:
     void onNetworkChange() override;
     void onLinkDestroyed(const QString &deviceId, DeviceLink *oldPtr) override;
     void onStart() override;
+
+Q_SIGNALS:
+    void tailnetStatusChanged();
+public Q_SLOTS:
     void onStop() override;
     void tcpSocketConnected(QSslSocket *socket, std::shared_ptr<NetworkPacket> receivedPacket, QHostAddress sender);
     void encrypted(QSslSocket *socket, std::shared_ptr<NetworkPacket> identityPacket);
@@ -83,6 +96,10 @@ public Q_SLOTS:
 
 private Q_SLOTS:
     void udpBroadcastReceived();
+    void processIdentityDatagram(const QHostAddress &sender, const QByteArray &datagram, bool embedded);
+    void sendTailnetIdentity(const QHostAddress &address);
+    void acceptIdentitySocket(QSslSocket *socket);
+    void updateEmbeddedTailnet();
     void newTcpConnection();
     void tcpPacketReceived();
     void sslErrors(const QList<QSslError> &errors);
@@ -98,6 +115,10 @@ private:
     bool isProtocolDowngrade(const QString &deviceId, int protocolVersion) const;
 
     Server *m_server;
+#ifdef Q_OS_MACOS
+    Server *m_tailnetServer;
+    RakshakTailnet *m_tailnet;
+#endif
     QUdpSocket m_udpSocket;
     quint16 m_tcpPort;
 

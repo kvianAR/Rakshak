@@ -58,6 +58,8 @@ public:
     QStringList customDevices() const;
     QString networkMode() const;
     void setNetworkMode(const QString &mode);
+    bool embeddedTailnetEnabled() const;
+    void setEmbeddedTailnetEnabled(bool enabled);
     bool clipboardEnabled() const;
     void setClipboardEnabled(bool enabled);
 

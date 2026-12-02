@@ -13,13 +13,15 @@
 #include <daemon.h>
 #include <device.h>
 
-CompositeUploadJob::CompositeUploadJob(Device *device, bool displayNotification)
+CompositeUploadJob::CompositeUploadJob(Device *device, bool displayNotification, LanLinkProvider *overlay, const QHostAddress &peer)
     : KCompositeJob(device)
     , m_server(new Server(this))
     , m_socket(nullptr)
     , m_port(0)
     , m_device(device)
     , m_running(false)
+    , m_overlay(overlay)
+    , m_peer(peer)
     , m_timeout(this)
     , m_currentJobNum(1)
     , m_totalJobs(0)
@@ -67,14 +69,34 @@ void CompositeUploadJob::start()
 
     m_running = true;
 
-    // Give SharePlugin some time to add subjobs
-    QMetaObject::invokeMethod(this, "startNextSubJob", Qt::QueuedConnection);
+    if (!m_overlay) {
+        // Give SharePlugin some time to add subjobs.
+        QMetaObject::invokeMethod(this, "startNextSubJob", Qt::QueuedConnection);
+        return;
+    }
+    connect(&m_timeout, &QTimer::timeout, m_server, &Server::close);
+    m_timeout.start(5000);
+    if (!m_overlay->registerTailnetPayload(m_port, m_peer, this, [this] {
+            if (!m_running || m_currentJob) {
+                return;
+            }
+            m_timeout.stop();
+            m_timeout.setInterval(30000);
+            startNextSubJob();
+        })) {
+        m_timeout.stop();
+        m_running = false;
+        setError(NoPortAvailable);
+        setErrorText(i18n("The integrated private network disconnected"));
+        emitResult();
+    }
 }
 
 bool CompositeUploadJob::startListening()
 {
     m_port = MIN_PORT;
-    while (!m_server->listen(QHostAddress::Any, m_port)) {
+    const auto address = m_overlay ? QHostAddress::LocalHost : QHostAddress::Any;
+    while (!m_server->listen(address, m_port)) {
         m_port++;
         if (m_port > MAX_PORT) { // No ports available?
             qCWarning(KDECONNECT_CORE) << "CompositeUploadJob::startListening() - Error opening a port in range" << MIN_PORT << "-" << MAX_PORT;
