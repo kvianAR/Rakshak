@@ -13,8 +13,11 @@
 #include <KStatusNotifierItem>
 #endif
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include <QProcess>
+#endif
+
+#ifdef Q_OS_WIN
 #include <QUrl>
 namespace processes
 {
@@ -43,9 +46,11 @@ public:
 #endif
 
 private:
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     QProcess kdeconnectd;
+#endif
 
+#ifdef Q_OS_WIN
     /**
      * Terminate processes of KDE Connect like kdeconnectd.exe and dbus-daemon.exe
      *

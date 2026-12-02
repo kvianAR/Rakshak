@@ -27,6 +27,13 @@ IndicatorHelper::IndicatorHelper()
 
 IndicatorHelper::~IndicatorHelper()
 {
+    if (kdeconnectd.state() != QProcess::NotRunning) {
+        kdeconnectd.terminate();
+        if (!kdeconnectd.waitForFinished(2000)) {
+            kdeconnectd.kill();
+            kdeconnectd.waitForFinished(2000);
+        }
+    }
 }
 
 void IndicatorHelper::iconPathHook()
@@ -58,7 +65,13 @@ int IndicatorHelper::startDaemon()
         QMessageBox::critical(nullptr, i18n("Rakshak"), i18n("Cannot find kdeconnectd"), QMessageBox::Abort, QMessageBox::Abort);
         return -10;
     }
-    QProcess::startDetached(daemonPath);
+    kdeconnectd.setProgram(daemonPath);
+    kdeconnectd.setProcessChannelMode(QProcess::ForwardedChannels);
+    kdeconnectd.start();
+    if (!kdeconnectd.waitForStarted(2000)) {
+        QMessageBox::critical(nullptr, i18n("Rakshak"), i18n("Could not start the Rakshak communication service."));
+        return -11;
+    }
     return 0;
 }
 
