@@ -21,9 +21,11 @@
 #endif
 
 #include <QHostInfo>
+#include <QNetworkDatagram>
 #include <QMetaEnum>
 #include <QNetworkInterface>
 #include <QNetworkProxy>
+#include <QRegularExpression>
 #include <QSslCipher>
 #include <QSslConfiguration>
 #include <QSslKey>
@@ -74,6 +76,22 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
     m_combineNetworkChangeTimer.setSingleShot(true);
     connect(&m_combineNetworkChangeTimer, &QTimer::timeout, this, &LanLinkProvider::debouncedOnNetworkChange);
 
+#ifdef Q_OS_MAC
+    m_reconnectTimer.setInterval(20000);
+    connect(&m_reconnectTimer, &QTimer::timeout, this, [this] {
+        const auto &config = KdeConnectConfig::instance();
+        if (config.customDevices().isEmpty()) {
+            return;
+        }
+        for (const auto &deviceId : KdeConnectConfig::instance().trustedDevices()) {
+            const auto *link = m_links.value(deviceId);
+            if (!link || !link->isConnected()) {
+                onNetworkChange();
+                return;
+            }
+        }
+    });
+#endif
     connect(&m_udpSocket, &QIODevice::readyRead, this, &LanLinkProvider::udpBroadcastReceived);
 
     m_server->setProxy(QNetworkProxy::NoProxy);
@@ -86,16 +104,16 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
     });
 
     const auto checkNetworkChange = [this]() {
-        if (QNetworkInformation::instance()->reachability() == QNetworkInformation::Reachability::Online) {
-            onNetworkChange();
-        }
+        onNetworkChange();
     };
     // Detect when a network interface changes status, so we announce ourselves in the new network
     QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability);
 
     // We want to know if our current network reachability has changed, or if we change from one network to another
-    connect(QNetworkInformation::instance(), &QNetworkInformation::reachabilityChanged, this, checkNetworkChange);
-    connect(QNetworkInformation::instance(), &QNetworkInformation::transportMediumChanged, this, checkNetworkChange);
+    if (auto *information = QNetworkInformation::instance()) {
+        connect(information, &QNetworkInformation::reachabilityChanged, this, checkNetworkChange);
+        connect(information, &QNetworkInformation::transportMediumChanged, this, checkNetworkChange);
+    }
 }
 
 LanLinkProvider::~LanLinkProvider()
@@ -134,7 +152,9 @@ void LanLinkProvider::onStart()
         QString errorMessage = QString::fromLatin1(QMetaEnum::fromType<QAbstractSocket::SocketError>().valueToKey(sockErr));
         qCritical(KDECONNECT_CORE) << "Failed to bind UDP socket on port" << UDP_PORT << "with error" << errorMessage;
     }
-    Q_ASSERT(success);
+    if (!success) {
+        return;
+    }
 
     m_tcpPort = MIN_TCP_PORT;
     while (!m_server->listen(bindAddress, m_tcpPort)) {
@@ -142,13 +162,16 @@ void LanLinkProvider::onStart()
         if (m_tcpPort > MAX_TCP_PORT) { // No ports available?
             qCritical(KDECONNECT_CORE) << "Error opening a port in range" << MIN_TCP_PORT << "-" << MAX_TCP_PORT;
             m_tcpPort = 0;
+            m_udpSocket.close();
             return;
         }
     }
 
+    updateDiscoveryMode();
     broadcastUdpIdentityPacket();
-
-    m_mdnsDiscovery->onStart();
+#ifdef Q_OS_MAC
+    m_reconnectTimer.start();
+#endif
 
     qCDebug(KDECONNECT_CORE) << "LanLinkProvider started";
 }
@@ -158,9 +181,17 @@ void LanLinkProvider::onStop()
     if (m_disabled) {
         return;
     }
-    m_mdnsDiscovery->onStop();
+    m_reconnectTimer.stop();
+    m_combineNetworkChangeTimer.stop();
+    if (m_mdnsActive) {
+        m_mdnsDiscovery->onStop();
+        m_mdnsActive = false;
+    }
     m_udpSocket.close();
     m_server->close();
+    for (auto *link : std::as_const(m_links)) {
+        link->disconnectLink();
+    }
     qCDebug(KDECONNECT_CORE) << "LanLinkProvider stopped";
 }
 
@@ -190,7 +221,78 @@ void LanLinkProvider::debouncedOnNetworkChange()
     Q_ASSERT(m_tcpPort != 0);
 
     broadcastUdpIdentityPacket();
-    m_mdnsDiscovery->onNetworkChange();
+    if (m_mdnsActive) {
+        m_mdnsDiscovery->onNetworkChange();
+    }
+}
+
+bool LanLinkProvider::isPrivateOverlay(const QHostAddress &address)
+{
+    bool mapped = false;
+    const QHostAddress ipv4(address.toIPv4Address(&mapped));
+    return mapped ? ipv4.isInSubnet(QHostAddress(QStringLiteral("100.64.0.0")), 10)
+                  : address.isInSubnet(QHostAddress(QStringLiteral("fd7a:115c:a1e0::")), 48);
+}
+
+bool LanLinkProvider::acceptsPeer(const QHostAddress &address) const
+{
+#ifdef Q_OS_MAC
+    if (!m_testMode) {
+        const auto mode = KdeConnectConfig::instance().networkMode();
+        if (isPrivateOverlay(address)) {
+            return mode != QStringLiteral("lan");
+        }
+        if (mode == QStringLiteral("private")) {
+            return false;
+        }
+        bool mapped = false;
+        const quint32 ip = address.toIPv4Address(&mapped);
+        const auto peer = mapped ? QHostAddress(ip) : address;
+        for (const auto &iface : QNetworkInterface::allInterfaces()) {
+            if (!(iface.flags() & QNetworkInterface::IsUp) || (iface.flags() & QNetworkInterface::IsLoopBack)) {
+                continue;
+            }
+            for (const auto &entry : iface.addressEntries()) {
+                if (entry.prefixLength() > 0 && peer.isInSubnet(entry.ip(), entry.prefixLength())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+#endif
+    return !address.isNull();
+}
+
+void LanLinkProvider::updateDiscoveryMode()
+{
+    bool enableMdns = true;
+#ifdef Q_OS_MAC
+    enableMdns = m_testMode || KdeConnectConfig::instance().networkMode() != QStringLiteral("private");
+#endif
+    if (enableMdns == m_mdnsActive) {
+        return;
+    }
+    m_mdnsActive = enableMdns;
+    if (m_mdnsActive) {
+        m_mdnsDiscovery->onStart();
+    } else {
+        m_mdnsDiscovery->onStop();
+    }
+}
+
+void LanLinkProvider::refreshNetworkMode()
+{
+    if (m_disabled || !m_server->isListening()) {
+        return;
+    }
+    updateDiscoveryMode();
+    for (auto *link : std::as_const(m_links)) {
+        if (!acceptsPeer(link->hostAddress())) {
+            link->disconnectLink();
+        }
+    }
+    onNetworkChange();
 }
 
 void LanLinkProvider::broadcastUdpIdentityPacket()
@@ -202,6 +304,31 @@ void LanLinkProvider::broadcastUdpIdentityPacket()
     qCDebug(KDECONNECT_CORE) << "Broadcasting identity packet";
 
     sendUdpIdentityPacket(getBroadcastAddresses());
+#ifdef Q_OS_MAC
+    if (!m_testMode && KdeConnectConfig::instance().networkMode() != QStringLiteral("lan")) {
+        const auto devices = KdeConnectConfig::instance().customDevices();
+        static const QRegularExpression magicDns(QStringLiteral("^(?:[a-z0-9-]+[.])+ts[.]net[.]?$"), QRegularExpression::CaseInsensitiveOption);
+        for (const auto &device : devices.mid(0, 32)) {
+            if (!magicDns.match(device).hasMatch() || m_pendingDns.contains(device)) {
+                continue;
+            }
+            m_pendingDns.insert(device);
+            QHostInfo::lookupHost(device, this, [this, device](const QHostInfo &result) {
+                m_pendingDns.remove(device);
+                if (!KdeConnectConfig::instance().customDevices().contains(device)) {
+                    return;
+                }
+                QList<QHostAddress> addresses;
+                for (const auto &address : result.addresses()) {
+                    if (isPrivateOverlay(address)) {
+                        addresses.append(address);
+                    }
+                }
+                sendUdpIdentityPacket(addresses);
+            });
+        }
+    }
+#endif
 }
 
 QList<QHostAddress> LanLinkProvider::getBroadcastAddresses()
@@ -212,14 +339,15 @@ QList<QHostAddress> LanLinkProvider::getBroadcastAddresses()
     destinations.reserve(customDevices.length() + 1);
 
     // Default broadcast address
-    destinations.append(m_testMode ? QHostAddress::LocalHost : QHostAddress::Broadcast);
+#ifdef Q_OS_MAC
+    if (m_testMode || KdeConnectConfig::instance().networkMode() != QStringLiteral("private"))
+#endif
+        destinations.append(m_testMode ? QHostAddress::LocalHost : QHostAddress::Broadcast);
 
     // Custom device addresses
     for (auto &customDevice : customDevices) {
         QHostAddress address(customDevice);
-        if (address.isNull()) {
-            qCWarning(KDECONNECT_CORE) << "Invalid custom device address" << customDevice;
-        } else {
+        if (acceptsPeer(address) && !destinations.contains(address)) {
             destinations.append(address);
         }
     }
@@ -229,18 +357,44 @@ QList<QHostAddress> LanLinkProvider::getBroadcastAddresses()
 
 void LanLinkProvider::sendUdpIdentityPacket(const QList<QHostAddress> &addresses)
 {
-    // Broadcast from every local IP address to reach all networks
+    if (m_disabled || !m_server->isListening() || addresses.isEmpty()) {
+        return;
+    }
     QUdpSocket sendSocket;
     sendSocket.setProxy(QNetworkProxy::NoProxy);
+    auto broadcasts = addresses;
+#ifdef Q_OS_MAC
+    broadcasts.clear();
+    QUdpSocket directSocket;
+    directSocket.setProxy(QNetworkProxy::NoProxy);
+    for (const auto &address : addresses) {
+        if (address == QHostAddress::Broadcast && KdeConnectConfig::instance().networkMode() != QStringLiteral("private")) {
+            broadcasts.append(address);
+        } else if (acceptsPeer(address)) {
+            // Let the system select the route for unicast, including Tailscale.
+            sendUdpIdentityPacket(directSocket, {address});
+            directSocket.close();
+        }
+    }
+    if (broadcasts.isEmpty()) {
+        return;
+    }
+#endif
+    // Broadcast from every local IPv4 address.
     for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
         if ((iface.flags() & QNetworkInterface::IsUp) && (iface.flags() & QNetworkInterface::IsRunning)) {
             for (const QNetworkAddressEntry &ifaceAddress : iface.addressEntries()) {
                 QHostAddress sourceAddress = ifaceAddress.ip();
                 if (sourceAddress.protocol() == QAbstractSocket::IPv4Protocol && sourceAddress != QHostAddress::LocalHost) {
-                    qCDebug(KDECONNECT_CORE) << "Broadcasting as" << sourceAddress;
-                    sendSocket.bind(sourceAddress);
-                    sendUdpIdentityPacket(sendSocket, addresses);
-                    sendSocket.close();
+#ifdef Q_OS_MAC
+                    if (isPrivateOverlay(sourceAddress)) {
+                        continue;
+                    }
+#endif
+                    if (sendSocket.bind(sourceAddress)) {
+                        sendUdpIdentityPacket(sendSocket, broadcasts);
+                        sendSocket.close();
+                    }
                 }
             }
         }
@@ -275,14 +429,12 @@ void LanLinkProvider::sendUdpIdentityPacket(QUdpSocket &socket, const QList<QHos
 void LanLinkProvider::udpBroadcastReceived()
 {
     while (m_udpSocket.hasPendingDatagrams()) {
-        QByteArray datagram;
-        datagram.resize(m_udpSocket.pendingDatagramSize());
-        QHostAddress sender;
-
-        m_udpSocket.readDatagram(datagram.data(), datagram.size(), &sender);
-
-        if (sender.isLoopback() && !m_testMode)
+        const auto received = m_udpSocket.receiveDatagram(MAX_IDENTITY_PACKET_SIZE + 1);
+        const auto datagram = received.data();
+        const auto sender = received.senderAddress();
+        if (datagram.size() > MAX_IDENTITY_PACKET_SIZE || (sender.isLoopback() && !m_testMode) || !acceptsPeer(sender)) {
             continue;
+        }
 
         std::shared_ptr<NetworkPacket> receivedPacket = std::shared_ptr<NetworkPacket>{new NetworkPacket()};
         bool success = NetworkPacket::unserialize(datagram, receivedPacket.get());
@@ -306,7 +458,16 @@ void LanLinkProvider::udpBroadcastReceived()
             continue;
         }
 
+#ifdef Q_OS_MAC
+        const auto *existing = m_links.value(deviceId);
+        if (existing && existing->isConnected() && (!isPrivateOverlay(existing->hostAddress()) || isPrivateOverlay(sender))) {
+            continue;
+        }
+#endif
         qint64 now = QDateTime::currentMSecsSinceEpoch();
+        if (m_lastConnectionTime.size() >= 2048) {
+            m_lastConnectionTime.clear();
+        }
         if (m_lastConnectionTime[deviceId] + MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE > now) {
             qCDebug(KDECONNECT_CORE) << "Discarding second UPD packet from the same device" << deviceId << "received too quickly";
             continue;
@@ -346,7 +507,9 @@ void LanLinkProvider::connectError(QSslSocket *socket, QHostAddress sender, QAbs
     qCDebug(KDECONNECT_CORE) << "Fallback (1), try reverse connection (send udp packet)" << socket->errorString();
     NetworkPacket np = KdeConnectConfig::instance().deviceInfo().toIdentityPacket();
     np.set(QStringLiteral("tcpPort"), m_tcpPort);
-    m_udpSocket.writeDatagram(np.serialize(), sender, UDP_PORT);
+    if (!m_disabled && acceptsPeer(sender)) {
+        m_udpSocket.writeDatagram(np.serialize(), sender, UDP_PORT);
+    }
 
     // The socket we created didn't work, and we didn't manage
     // to create a LanDeviceLink from it, deleting everything.
@@ -393,7 +556,9 @@ void LanLinkProvider::tcpSocketConnected(QSslSocket *socket, std::shared_ptr<Net
         // The socket doesn't seem to work, so we can't create the connection.
 
         qCDebug(KDECONNECT_CORE) << "Fallback (2), try reverse connection (send udp packet)";
-        m_udpSocket.writeDatagram(np2.serialize(), sender, UDP_PORT);
+        if (!m_disabled && acceptsPeer(sender)) {
+            m_udpSocket.writeDatagram(np2.serialize(), sender, UDP_PORT);
+        }
 
         // Disconnect should trigger deleteLater
         socket->abort();
@@ -483,6 +648,11 @@ void LanLinkProvider::newTcpConnection()
 
     while (m_server->hasPendingConnections()) {
         QSslSocket *socket = m_server->nextPendingConnection();
+        if (!acceptsPeer(socket->peerAddress())) {
+            socket->abort();
+            socket->deleteLater();
+            continue;
+        }
         configureSocket(socket);
         // This socket is still managed by us (and child of the QTcpServer), if
         // it disconnects before we manage to pass it to a LanDeviceLink, it's
@@ -637,6 +807,11 @@ void LanLinkProvider::configureSocket(QSslSocket *socket)
 
 void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
 {
+    if (!acceptsPeer(socket->peerAddress()) || m_disabled) {
+        socket->abort();
+        return;
+    }
+
     QString certDeviceId = socket->peerCertificate().subjectDisplayName();
     DBusHelper::filterNonExportableCharacters(certDeviceId);
     if (deviceInfo.id != certDeviceId) {
@@ -659,7 +834,13 @@ void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
             socket->deleteLater();
             return;
         }
-        // qCDebug(KDECONNECT_CORE) << "Reusing link to" << deviceId;
+#ifdef Q_OS_MAC
+        if (deviceLink->isConnected() && !isPrivateOverlay(deviceLink->hostAddress()) && isPrivateOverlay(socket->peerAddress())) {
+            socket->abort();
+            socket->deleteLater();
+            return;
+        }
+#endif
         deviceLink->reset(socket);
     } else {
         bool isDeviceTrusted = KdeConnectConfig::instance().trustedDevices().contains(deviceInfo.id);

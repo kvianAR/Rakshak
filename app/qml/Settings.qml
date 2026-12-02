@@ -36,6 +36,40 @@ Kirigami.ScrollablePage
         }
 
         FormCard.FormHeader {
+            visible: Qt.platform.os === "osx"
+            title: i18nc("@title:group", "Connection")
+        }
+
+        FormCard.FormCard {
+            visible: Qt.platform.os === "osx"
+
+            DBusProperty {
+                id: networkModeProperty
+                object: DaemonDbusInterface
+                read: "networkMode"
+                defaultValue: "auto"
+            }
+
+            FormCard.FormComboBoxDelegate {
+                text: i18n("Network mode")
+                model: [i18n("Auto"), i18n("LAN"), i18n("Private network")]
+                readonly property var modes: ["auto", "lan", "private"]
+                currentIndex: Math.max(0, modes.indexOf(networkModeProperty.value))
+                onActivated: index => DaemonDbusInterface.setNetworkMode(modes[index])
+            }
+
+            FormCard.FormTextFieldDelegate {
+                label: i18n("Manual peers")
+                text: DaemonDbusInterface.customDevices.join(", ")
+                onAccepted: {
+                    const hosts = text.split(/[,\s]+/).filter(host => host.length > 0);
+                    DaemonDbusInterface.setCustomDevices(hosts);
+                }
+                placeholderText: i18n("Tailnet IP or full MagicDNS name")
+            }
+        }
+
+        FormCard.FormHeader {
             title: i18nc("@title:group", "Backends")
         }
 

@@ -27,6 +27,8 @@ class KDECONNECTCORE_EXPORT LanDeviceLink : public DeviceLink
 public:
     LanDeviceLink(const DeviceInfo &deviceInfo, LanLinkProvider *parent, QSslSocket *socket);
     void reset(QSslSocket *socket);
+    void disconnectLink();
+    bool isConnected() const;
 
     bool sendPacket(NetworkPacket &np) override;
 

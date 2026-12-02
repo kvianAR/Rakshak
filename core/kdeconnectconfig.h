@@ -56,6 +56,8 @@ public:
     // Custom devices
     void setCustomDevices(const QStringList &addresses);
     QStringList customDevices() const;
+    QString networkMode() const;
+    void setNetworkMode(const QString &mode);
 
     /*
      * Paths for config files, there is no guarantee the directories already exist

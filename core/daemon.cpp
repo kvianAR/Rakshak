@@ -302,6 +302,28 @@ QStringList Daemon::customDevices() const
     return KdeConnectConfig::instance().customDevices();
 }
 
+QString Daemon::networkMode() const
+{
+    return KdeConnectConfig::instance().networkMode();
+}
+
+void Daemon::setNetworkMode(const QString &mode)
+{
+    if (mode != QStringLiteral("lan") && mode != QStringLiteral("private") && mode != QStringLiteral("auto")) {
+        return;
+    }
+    auto &config = KdeConnectConfig::instance();
+    if (config.networkMode() == mode) {
+        return;
+    }
+    config.setNetworkMode(mode);
+    for (auto *provider : getLinkProviders()) {
+        if (auto *lan = qobject_cast<LanLinkProvider *>(provider)) {
+            lan->refreshNetworkMode();
+        }
+    }
+}
+
 QString Daemon::announcedName()
 {
     return KdeConnectConfig::instance().name();

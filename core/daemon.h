@@ -55,6 +55,8 @@ public Q_SLOTS:
     Q_SCRIPTABLE void forceOnNetworkChange();
 
     /// don't try to turn into Q_PROPERTY, it doesn't work
+    Q_SCRIPTABLE QString networkMode() const;
+    Q_SCRIPTABLE void setNetworkMode(const QString &mode);
     Q_SCRIPTABLE QString announcedName();
     Q_SCRIPTABLE void setAnnouncedName(const QString &name);
 

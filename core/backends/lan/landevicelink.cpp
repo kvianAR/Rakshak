@@ -48,6 +48,16 @@ void LanDeviceLink::reset(QSslSocket *socket)
     connect(socket, &QAbstractSocket::readyRead, this, &LanDeviceLink::dataReceived);
 }
 
+void LanDeviceLink::disconnectLink()
+{
+    m_socket->abort();
+}
+
+bool LanDeviceLink::isConnected() const
+{
+    return m_socket->state() == QAbstractSocket::ConnectedState;
+}
+
 QHostAddress LanDeviceLink::hostAddress() const
 {
     if (!m_socket) {

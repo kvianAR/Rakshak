@@ -11,6 +11,7 @@
 
 #include <QNetworkInformation>
 #include <QObject>
+#include <QSet>
 #include <QSslSocket>
 #include <QTcpServer>
 #include <QTimer>
@@ -52,6 +53,8 @@ public:
     void disable() override;
 
     void sendUdpIdentityPacket(const QList<QHostAddress> &addresses);
+    void refreshNetworkMode();
+    static bool isPrivateOverlay(const QHostAddress &address);
 
     static void configureSslSocket(QSslSocket *socket, const QString &deviceId, bool isDeviceTrusted);
     static void configureSocket(QSslSocket *socket);
@@ -89,6 +92,8 @@ private:
     QList<QHostAddress> getBroadcastAddresses();
     void sendUdpIdentityPacket(QUdpSocket &socket, const QList<QHostAddress> &addresses);
     void broadcastUdpIdentityPacket();
+    bool acceptsPeer(const QHostAddress &address) const;
+    void updateDiscoveryMode();
     bool isProtocolDowngrade(const QString &deviceId, int protocolVersion) const;
 
     Server *m_server;
@@ -100,6 +105,9 @@ private:
     QMap<QString, qint64> m_lastConnectionTime;
     const bool m_testMode;
     QTimer m_combineNetworkChangeTimer;
+    QTimer m_reconnectTimer;
+    bool m_mdnsActive = false;
+    QSet<QString> m_pendingDns;
 
     bool m_disabled;
 

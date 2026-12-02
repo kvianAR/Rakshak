@@ -270,6 +270,17 @@ void KdeConnectConfig::setCustomDevices(const QStringList &addresses)
     d->m_config->sync();
 }
 
+QString KdeConnectConfig::networkMode() const
+{
+    return d->m_config->value(QStringLiteral("rakshakNetworkMode"), QStringLiteral("auto")).toString();
+}
+
+void KdeConnectConfig::setNetworkMode(const QString &mode)
+{
+    d->m_config->setValue(QStringLiteral("rakshakNetworkMode"), mode);
+    d->m_config->sync();
+}
+
 QStringList KdeConnectConfig::customDevices() const
 {
     return d->m_config->value(QStringLiteral("customDevices")).toStringList();
