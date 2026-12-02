@@ -1,10 +1,10 @@
-# Rakshak 0.1.3v with built-in Tailscale · Manual testing
+# Rakshak 0.1.4v with built-in Tailscale · Manual testing
 
 **Sab rows pending hain.** Build compilation aur package signature checks alag hain. Is sheet mein device, OS version, KDE Connect version, network mode, expected result, actual result aur Pass/Fail record karo. Clipboard, keystrokes, private keys ya screen contents logs mein paste mat karo. Dummy text aur non-sensitive test windows use karo.
 
 ## Install and identify the updated build
 
-Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.3/Rakshak-0.1.3v-macOS-arm64.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Dono Macs par About mein `0.1.3v` check karo. Built-in Tailscale controls **Settings → Private network inside Rakshak** mein milenge.
+Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.4/Rakshak-0.1.4v-macOS-arm64.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Dono Macs par main window title **Rakshak 0.1.4v** aur **Settings → About Rakshak** ke neeche **Version 0.1.4v** check karo. Built-in Tailscale controls **Settings → Private network inside Rakshak** mein milenge.
 
 ## Setup
 

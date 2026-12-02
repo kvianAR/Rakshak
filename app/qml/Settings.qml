@@ -259,6 +259,9 @@ Kirigami.ScrollablePage
 
             FormCard.FormButtonDelegate {
                 text: i18n("About %1", Qt.application.displayName)
+                description: Qt.platform.os === "osx"
+                    ? i18nc("@info Application version", "Version %1", Qt.application.version)
+                    : ""
                 onClicked: applicationWindow().pageStack.layers.push(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
                 icon.name: 'kdeconnect'
             }

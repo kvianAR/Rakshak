@@ -13,7 +13,9 @@ import org.kde.config as KConfig
 
 Kirigami.ApplicationWindow {
     id: root
-    title: Qt.application.displayName
+    title: Qt.platform.os === "osx"
+        ? i18nc("@title:window Application name and version", "%1 %2", Qt.application.displayName, Qt.application.version)
+        : Qt.application.displayName
     property int columnWidth: Kirigami.Units.gridUnit * 13
     minimumWidth: Kirigami.Units.gridUnit * 15
     minimumHeight: Kirigami.Units.gridUnit * 15
