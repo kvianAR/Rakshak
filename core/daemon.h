@@ -58,6 +58,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE QString tailnetStatus() const;
     Q_SCRIPTABLE void tailnetAction(const QString &action);
     Q_SCRIPTABLE void addTailnetPeer(const QString &address);
+    Q_SCRIPTABLE bool saveManualPeers(const QString &text);
     Q_SCRIPTABLE QString networkMode() const;
     Q_SCRIPTABLE void setNetworkMode(const QString &mode);
     Q_SCRIPTABLE bool clipboardEnabled() const;

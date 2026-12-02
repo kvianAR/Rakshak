@@ -44,13 +44,14 @@ type peer struct {
 }
 
 type event struct {
-	Op    string `json:"op"`
-	State string `json:"state,omitempty"`
-	URL   string `json:"url,omitempty"`
-	IP    string `json:"ip,omitempty"`
-	Data  string `json:"data,omitempty"`
-	Port  int    `json:"port,omitempty"`
-	Peers []peer `json:"peers,omitempty"`
+	Op      string `json:"op"`
+	State   string `json:"state,omitempty"`
+	URL     string `json:"url,omitempty"`
+	IP      string `json:"ip,omitempty"`
+	Data    string `json:"data,omitempty"`
+	Port    int    `json:"port,omitempty"`
+	Peers   []peer `json:"peers,omitempty"`
+	Network string `json:"network,omitempty"`
 }
 
 func main() {
@@ -241,6 +242,12 @@ func run(dir, hostname string, localPort uint16, emit func(event)) error {
 			snapshot := event{Op: "status", State: status.BackendState, URL: status.AuthURL}
 			if status.BackendState == "Running" {
 				loggedIn = true
+				if network := status.CurrentTailnet; network != nil {
+					snapshot.Network = network.MagicDNSSuffix
+					if snapshot.Network == "" {
+						snapshot.Network = network.Name
+					}
+				}
 				for _, ip := range status.TailscaleIPs {
 					if overlayIPv4.Contains(ip) {
 						snapshot.IP = ip.String()

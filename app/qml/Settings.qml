@@ -14,6 +14,16 @@ Kirigami.ScrollablePage
     id: page
     title: i18nc("@title:window", "Settings")
     readonly property var tailnet: JSON.parse(tailnetProperty.value ?? "{}")
+    property bool savingPeers: false
+
+    function savePeers(): void {
+        if (savingPeers) {
+            return;
+        }
+        savingPeers = true;
+        peerSaveResult.text = i18n("Saving peer addresses…");
+        saveResponse.setPendingCall(DaemonDbusInterface.saveManualPeers(manualPeersField.text));
+    }
 
     DBusProperty {
         id: tailnetProperty
@@ -80,13 +90,40 @@ Kirigami.ScrollablePage
             }
 
             FormCard.FormTextFieldDelegate {
+                id: manualPeersField
                 label: i18n("Manual peers")
                 text: DaemonDbusInterface.customDevices.join(", ")
-                onAccepted: {
-                    const hosts = text.split(/[,\s]+/).filter(host => host.length > 0);
-                    DaemonDbusInterface.setCustomDevices(hosts);
-                }
                 placeholderText: i18n("Tailnet IP or full MagicDNS name")
+                onAccepted: page.savePeers()
+            }
+
+            FormCard.FormButtonDelegate {
+                text: i18n("Save and discover")
+                enabled: !page.savingPeers
+                onClicked: page.savePeers()
+            }
+
+            FormCard.FormTextDelegate {
+                id: peerSaveResult
+                visible: text.length > 0
+            }
+
+            DBusAsyncResponse {
+                id: saveResponse
+                autoDelete: false
+                onSuccess: saved => {
+                    page.savingPeers = false;
+                    if (saved) {
+                        manualPeersField.text = Qt.binding(() => DaemonDbusInterface.customDevices.join(", "));
+                        peerSaveResult.text = i18n("Saved. Looking for devices…");
+                    } else {
+                        peerSaveResult.text = i18n("Enter IP addresses or full MagicDNS names, separated by commas.");
+                    }
+                }
+                onError: () => {
+                    page.savingPeers = false;
+                    peerSaveResult.text = i18n("Could not save peer addresses. Reopen Rakshak and try again.");
+                }
             }
         }
 
@@ -108,6 +145,27 @@ Kirigami.ScrollablePage
                     case "Error": return i18n("Private network failed to start. Try connecting again.");
                     default: return i18n("Private network is off");
                     }
+                }
+            }
+
+            FormCard.FormTextDelegate {
+                visible: page.tailnet.state === "Running" && !!page.tailnet.network
+                text: i18n("Tailnet: %1", page.tailnet.network ?? "")
+            }
+
+            FormCard.FormTextDelegate {
+                visible: page.tailnet.state === "Running" && text.length > 0
+                text: {
+                    const saved = DaemonDbusInterface.customDevices;
+                    const peers = page.tailnet.peers ?? [];
+                    const missing = saved.filter(host => /^100[.]/.test(host) && !peers.some(peer => peer.ip === host));
+                    if (missing.length > 0) {
+                        return i18n("Saved peer not visible in this tailnet: %1. Check the other device’s Tailscale connection and tailnet access.", missing.join(", "));
+                    }
+                    if (peers.length === 0) {
+                        return i18n("No peers visible. Connect the other device to this tailnet and check its access.");
+                    }
+                    return "";
                 }
             }
 

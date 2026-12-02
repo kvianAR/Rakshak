@@ -1,4 +1,4 @@
-# Rakshak 0.1.2v
+# Rakshak 0.1.3v
 
 Rakshak is a macOS fork of KDE Connect 26.08.3 at commit `69ecd8e5cb07b37d49d696419049f3962d918057`. It uses the upstream C++/Qt/QML app, notification and tray UI, plugins, daemon, and KDE Connect protocol. Rakshak extensions use capability negotiation over the paired KDE Connect connection. Official phone apps can continue using the KDE features they advertise.
 
@@ -23,7 +23,7 @@ Both Macs use just Rakshak for day-to-day private connections. Each installation
 - **LAN** discovers compatible devices on directly connected local subnets.
 - **Private network** exchanges discovery with Tailscale peer addresses using the existing KDE Connect encrypted transport.
 - **Auto** enables both routes and prefers an established LAN link over a private link for the same device.
-- On each Mac, add peer Tailnet IPs or full `*.ts.net` MagicDNS names in **Settings → Connection → Manual peers**. Separate multiple entries with commas. Press Return and refresh devices. Both peers must be reachable through the authorized private network. Avoid configuring router port forwarding.
+- On each Mac, add peer Tailnet IPs or full `*.ts.net` MagicDNS names in **Settings → Connection → Manual peers**. Separate multiple entries with commas. Click **Save and discover** or press Return. Rakshak confirms when the addresses have been saved. Both peers must be reachable through the authorized private network. Avoid configuring router port forwarding.
 - For the stock phone app over mobile data, connect that phone with the official Tailscale client on the same tailnet. The stock KDE Connect phone app needs its own OS network route because Rakshak runs only on the Macs. Add the reachable Rakshak node's Tailnet IPv4 address manually if the phone app offers that control. Approve pairing and compare the verification on both endpoints. The embedded Mac transport uses IPv4. External Tailnet addresses remain supported in the existing Manual peers workflow.
 - Original phone clipboard behaviour depends on Android or iOS and on the installed KDE Connect version. Use **Send Clipboard** on Android when its OS restricts background clipboard reads. The phone has no Rakshak screen sharing action.
 - The periodic offline retry uses configured peer destinations. **Retry when offline** excludes that device from triggering the periodic retry. Discovery initiated by another device, a network change, or Refresh is still possible. **Disconnect network** pauses the peer in this run until you choose **Reconnect**, restart Rakshak, or remove the pairing.
@@ -68,10 +68,10 @@ Use a local destination for the unpacked app because a File Provider folder can 
 
 ## Version the next app release
 
-1. Increment [RAKSHAK_VERSION.txt](../../RAKSHAK_VERSION.txt) before building a new app release. The next patch after `0.1.2` is `0.1.3`. For a minor or major release, follow SemVer.
-2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.3` appears as `0.1.3v`. The exporter checks the built version and names the DMG from it.
+1. Increment [RAKSHAK_VERSION.txt](../../RAKSHAK_VERSION.txt) before building a new app release. The next patch after `0.1.3` is `0.1.4`. For a minor or major release, follow SemVer.
+2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.4` appears as `0.1.4v`. The exporter checks the built version and names the DMG from it.
 3. Verify the bundle signature, image, and SHA-256 checksums. Update the build report and QA results for that release.
-4. Publish a new GitHub release under its matching tag, such as `v0.1.3`, with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
+4. Publish a new GitHub release under its matching tag, such as `v0.1.4`, with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
 
 Documentation-only changes can go to `main` between app releases.
 

@@ -25,6 +25,7 @@ add_executable(kdeconnect-app
 )
 
 if (APPLE)
+    target_compile_definitions(kdeconnect-app PRIVATE RAKSHAK_DISPLAY_VERSION="${RAKSHAK_VERSION}v")
     target_sources(kdeconnect-app PRIVATE macosforegroundapp.mm)
 endif()
 

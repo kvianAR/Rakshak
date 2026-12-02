@@ -11,6 +11,7 @@
 #include <QNetworkAccessManager>
 #include <QPointer>
 #include <QProcess>
+#include <QRegularExpression>
 
 #include "core_debug.h"
 #include "dbushelper.h"
@@ -291,12 +292,37 @@ void Daemon::setCustomDevices(const QStringList &addresses)
 
     auto customDevices = config.customDevices();
     if (customDevices != addresses) {
-        qCDebug(KDECONNECT_CORE) << "Changed list of custom device addresses:" << addresses;
+        qCDebug(KDECONNECT_CORE) << "Changed manual peer count:" << addresses.size();
         config.setCustomDevices(addresses);
         Q_EMIT customDevicesChanged(addresses);
 
         forceOnNetworkChange();
     }
+}
+
+bool Daemon::saveManualPeers(const QString &text)
+{
+    if (text.size() > 26000) {
+        return false;
+    }
+    static const QRegularExpression separator(QStringLiteral("[,\\s]+"));
+    static const QRegularExpression magicDns(QStringLiteral("^(?:[a-z0-9-]+[.])+ts[.]net[.]?$"), QRegularExpression::CaseInsensitiveOption);
+    auto addresses = text.split(separator, Qt::SkipEmptyParts);
+    addresses.removeDuplicates();
+    if (addresses.size() > 100) {
+        return false;
+    }
+    for (const auto &address : std::as_const(addresses)) {
+        if (address.size() > 253 || (QHostAddress(address).isNull() && !magicDns.match(address).hasMatch())) {
+            return false;
+        }
+    }
+    if (customDevices() == addresses) {
+        forceOnNetworkChange();
+    } else {
+        setCustomDevices(addresses);
+    }
+    return true;
 }
 
 QStringList Daemon::customDevices() const

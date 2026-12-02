@@ -22,7 +22,6 @@ if(APPLE)
     if(NOT RAKSHAK_VERSION MATCHES "^[0-9]+[.][0-9]+[.][0-9]+$")
         message(FATAL_ERROR "RAKSHAK_VERSION.txt must have major.minor.patch format")
     endif()
-    add_compile_definitions(RAKSHAK_DISPLAY_VERSION="${RAKSHAK_VERSION}v")
     # The default install paths would create one bundle per executable, but we want a single app bundle
     set(KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS
         RUNTIME DESTINATION "Applications/KDE/KDE Connect.app/Contents/MacOS"
