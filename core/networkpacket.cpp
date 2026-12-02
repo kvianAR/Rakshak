@@ -22,7 +22,7 @@
 
 QDebug operator<<(QDebug s, const NetworkPacket &pkg)
 {
-    s.nospace() << "NetworkPacket(" << pkg.type() << ':' << pkg.body();
+    s.nospace() << "NetworkPacket(" << pkg.type();
     if (pkg.hasPayload()) {
         s.nospace() << ":withpayload";
     }

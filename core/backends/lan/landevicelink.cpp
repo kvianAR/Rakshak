@@ -116,12 +116,13 @@ bool LanDeviceLink::sendPacket(NetworkPacket &np)
 
 void LanDeviceLink::dataReceived()
 {
-    if (!m_socket->canReadLine() && m_socket->bytesAvailable() > MAX_PACKET_SIZE) {
-        qCWarning(KDECONNECT_CORE) << "Discarding packet that's too large";
-        m_socket->readAll();
-    }
     while (m_socket->canReadLine()) {
-        const QByteArray serializedPacket = m_socket->readLine();
+        const QByteArray serializedPacket = m_socket->readLine(MAX_PACKET_SIZE + 1);
+        if (!serializedPacket.endsWith('\n')) {
+            qCWarning(KDECONNECT_CORE) << "Closing connection after an oversized packet";
+            m_socket->abort();
+            return;
+        }
         NetworkPacket packet;
         bool success = NetworkPacket::unserialize(serializedPacket, &packet);
         if (!success) {
@@ -129,11 +130,18 @@ void LanDeviceLink::dataReceived()
             continue;
         }
 
-        // qCDebug(KDECONNECT_CORE) << "LanDeviceLink dataReceived" << serializedPacket;
-
         if (packet.hasPayloadTransferInfo()) {
-            // qCDebug(KDECONNECT_CORE) << "HasPayloadTransferInfo";
+            const Device *device = Daemon::instance()->getDevice(deviceId());
+            if (!device || !device->isPaired()) {
+                continue;
+            }
             const QVariantMap transferInfo = packet.payloadTransferInfo();
+            bool validPort = false;
+            const int port = transferInfo.value(QStringLiteral("port")).toInt(&validPort);
+            if (!validPort || port <= 0 || port > 65535) {
+                qCWarning(KDECONNECT_CORE) << "Ignoring payload with an invalid port";
+                continue;
+            }
 
             QSharedPointer<QSslSocket> socket(new QSslSocket);
 
@@ -144,12 +152,16 @@ void LanDeviceLink::dataReceived()
             connect(socket.data(), &QAbstractSocket::disconnected, socket.data(), &QAbstractSocket::readChannelFinished);
 
             const QString address = m_socket->peerAddress().toString();
-            const quint16 port = transferInfo[QStringLiteral("port")].toInt();
             socket->connectToHostEncrypted(address, port, QIODevice::ReadWrite);
             packet.setPayload(socket, packet.payloadSize());
         }
 
         Q_EMIT receivedPacket(packet);
+    }
+
+    if (m_socket->bytesAvailable() >= MAX_PACKET_SIZE) {
+        qCWarning(KDECONNECT_CORE) << "Closing connection after an oversized packet";
+        m_socket->abort();
     }
 }
 
