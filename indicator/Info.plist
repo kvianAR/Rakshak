@@ -16,6 +16,10 @@
     <string>6.0</string>
     <key>CFBundleLongVersionString</key>
     <string>${MACOSX_BUNDLE_LONG_VERSION_STRING}</string>
+    <key>CFBundleDisplayName</key>
+    <string>${MACOSX_BUNDLE_BUNDLE_NAME}</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Rakshak discovers and connects to your devices on your local and private networks.</string>
     <key>CFBundleName</key>
     <string>${MACOSX_BUNDLE_BUNDLE_NAME}</string>
     <key>CFBundlePackageType</key>
@@ -46,17 +50,12 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Send File via KDE Connect</string>
+				<string>Send File via Rakshak</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>sendViaKDEConnect</string>
             <key>NSPortName</key>
             <string>SendViaKDEConnect</string>
-			<key>NSRequiredContext</key>
-			<dict>
-				<key>NSApplicationIdentifier</key>
-				<string>com.apple.finder</string>
-			</dict>
 			<key>NSRequiredContext</key>
 			<dict>
 				<key>NSTextContent</key>

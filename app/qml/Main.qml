@@ -13,6 +13,7 @@ import org.kde.config as KConfig
 
 Kirigami.ApplicationWindow {
     id: root
+    title: Qt.application.displayName
     property int columnWidth: Kirigami.Units.gridUnit * 13
     minimumWidth: Kirigami.Units.gridUnit * 15
     minimumHeight: Kirigami.Units.gridUnit * 15

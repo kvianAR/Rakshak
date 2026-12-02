@@ -69,7 +69,7 @@ Kirigami.ScrollablePage
             Layout.topMargin: Kirigami.Units.gridUnit
 
             FormCard.FormButtonDelegate {
-                text: i18n("About KDE Connect")
+                text: i18n("About %1", Qt.application.displayName)
                 onClicked: applicationWindow().pageStack.layers.push(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
                 icon.name: 'kdeconnect'
             }

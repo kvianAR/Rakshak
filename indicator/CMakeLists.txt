@@ -10,16 +10,19 @@ set(indicator_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions/connectivity_action.cpp
 )
 
-include(ECMAddAppIcon)
-ecm_add_app_icon(indicator_SRCS ICONS
-    ${CMAKE_SOURCE_DIR}/icons/app/sc-apps-kdeconnect.svg
-    ${CMAKE_SOURCE_DIR}/icons/windows/32-apps-kdeconnect.png
-    ${CMAKE_SOURCE_DIR}/icons/windows/48-apps-kdeconnect.png
-    ${CMAKE_SOURCE_DIR}/icons/windows/64-apps-kdeconnect.png
-    ${CMAKE_SOURCE_DIR}/icons/windows/128-apps-kdeconnect.png
-    ${CMAKE_SOURCE_DIR}/icons/windows/256-apps-kdeconnect.png
-    ${CMAKE_SOURCE_DIR}/icons/windows/512-apps-kdeconnect.png
-)
+if(NOT APPLE)
+    include(ECMAddAppIcon)
+    ecm_add_app_icon(indicator_SRCS ICONS
+        ${CMAKE_SOURCE_DIR}/icons/app/sc-apps-kdeconnect.svg
+        ${CMAKE_SOURCE_DIR}/icons/windows/32-apps-kdeconnect.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/48-apps-kdeconnect.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/64-apps-kdeconnect.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/128-apps-kdeconnect.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/256-apps-kdeconnect.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/512-apps-kdeconnect.png
+    )
+
+endif()
 
 if (WIN32)
     list(APPEND indicator_SRCS indicatorhelper_win.cpp)
@@ -53,11 +56,20 @@ target_link_libraries(kdeconnect-indicator "-framework AppKit")
 # Apple app package
 set_target_properties(kdeconnect-indicator PROPERTIES
     OUTPUT_NAME "KDE Connect"
-    MACOSX_BUNDLE_BUNDLE_NAME "KDE Connect"
-    MACOSX_BUNDLE_LONG_VERSION_STRING "${KDECONNECT_VERSION_STRING}"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "${KDECONNECT_VERSION_MAJOR}.${KDECONNECT_VERSION_MINOR}.${KDECONNECT_VERSION_PATCH}"
+    MACOSX_BUNDLE_BUNDLE_NAME "Rakshak"
+    MACOSX_BUNDLE_ICON_FILE "Rakshak.icns"
+    MACOSX_BUNDLE_LONG_VERSION_STRING "${RAKSHAK_VERSION}v"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${RAKSHAK_VERSION}"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${RAKSHAK_VERSION}"
     MACOSX_BUNDLE_GUI_IDENTIFIER "org.kde.kdeconnect"
     MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist
+)
+target_sources(kdeconnect-indicator PRIVATE ${CMAKE_SOURCE_DIR}/icons/macos/Rakshak.icns)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/icons/macos/Rakshak.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+qt_add_resources(kdeconnect-indicator "rakshak_tray"
+    PREFIX "/rakshak"
+    BASE "${CMAKE_SOURCE_DIR}/icons/macos"
+    FILES "${CMAKE_SOURCE_DIR}/icons/macos/RakshakTemplate.png"
 )
 endif()
 

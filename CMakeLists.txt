@@ -17,6 +17,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 #set(CMAKE_COMPILE_WARNING_AS_ERROR TRUE)
 
 if(APPLE)
+    set(RAKSHAK_VERSION "0.1.1")
+    add_compile_definitions(RAKSHAK_DISPLAY_VERSION="${RAKSHAK_VERSION}v")
     # The default install paths would create one bundle per executable, but we want a single app bundle
     set(KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS
         RUNTIME DESTINATION "Applications/KDE/KDE Connect.app/Contents/MacOS"

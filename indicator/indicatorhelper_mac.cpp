@@ -44,9 +44,9 @@ int IndicatorHelper::startDaemon()
     int dbusStatus = DBusHelper::startDBusDaemon();
     if (dbusStatus) {
         QMessageBox::critical(nullptr,
-                              i18n("KDE Connect"),
+                              i18n("Rakshak"),
                               i18n("Cannot connect to DBus\n"
-                                   "KDE Connect will quit"),
+                                   "Rakshak will quit"),
                               QMessageBox::Abort,
                               QMessageBox::Abort);
         QApplication::exit(dbusStatus);
@@ -55,7 +55,7 @@ int IndicatorHelper::startDaemon()
     // Start kdeconnectd, the daemon will not duplicate when there is already one
     QString daemonPath = QCoreApplication::applicationDirPath() + QLatin1String("/kdeconnectd");
     if (!QFile::exists(daemonPath)) {
-        QMessageBox::critical(nullptr, i18n("KDE Connect"), i18n("Cannot find kdeconnectd"), QMessageBox::Abort, QMessageBox::Abort);
+        QMessageBox::critical(nullptr, i18n("Rakshak"), i18n("Cannot find kdeconnectd"), QMessageBox::Abort, QMessageBox::Abort);
         QApplication::exit(-10);
     }
     QProcess::startDetached(daemonPath);
@@ -64,9 +64,7 @@ int IndicatorHelper::startDaemon()
 
 void IndicatorHelper::systrayIconHook(KStatusNotifierItem &systray)
 {
-    QString iconPathInBundle = QStringLiteral("kdeconnect-icons/hicolor/scalable/apps/kdeconnectindicator.svg");
-    QString iconPath = QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, iconPathInBundle);
-    QIcon icon(iconPath);
+    QIcon icon(QStringLiteral(":/rakshak/RakshakTemplate.png"));
     icon.setIsMask(true); // Make icon adapt to menu bar color
     systray.setIconByPixmap(icon);
 }

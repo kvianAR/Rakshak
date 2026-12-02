@@ -42,10 +42,17 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kdeconnect-app");
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+#if defined(Q_OS_MAC)
+    const auto productName = QStringLiteral("Rakshak");
+    const auto productVersion = QStringLiteral(RAKSHAK_DISPLAY_VERSION);
+#else
+    const auto productName = i18n("KDE Connect");
+    const auto productVersion = QStringLiteral(KDECONNECT_VERSION_STRING);
+#endif
     KAboutData aboutData(QStringLiteral("kdeconnect.app"),
-                         i18n("KDE Connect"),
-                         QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("KDE Connect"),
+                         productName,
+                         productVersion,
+                         productName,
                          KAboutLicense::GPL,
                          i18n("© 2015–2025 KDE Connect Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
@@ -54,6 +61,11 @@ int main(int argc, char *argv[])
     aboutData.setBugAddress("https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&component=common");
     aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
     KAboutData::setApplicationData(aboutData);
+    app.setApplicationDisplayName(productName);
+#if defined(Q_OS_MAC)
+    const QIcon bundleIcon(app.applicationDirPath() + QStringLiteral("/../Resources/Rakshak.icns"));
+    app.setWindowIcon(bundleIcon);
+#endif
 
     KCrash::initialize();
 

@@ -53,10 +53,17 @@ int main(int argc, char **argv)
     IndicatorHelper helper;
     helper.startDaemon();
 
+#if defined(Q_OS_MAC)
+    const auto productName = QStringLiteral("Rakshak");
+    const auto productVersion = QStringLiteral(RAKSHAK_DISPLAY_VERSION);
+#else
+    const auto productName = i18n("KDE Connect");
+    const auto productVersion = QStringLiteral(KDECONNECT_VERSION_STRING);
+#endif
     KAboutData aboutData(QStringLiteral("kdeconnect-indicator"),
-                         i18n("KDE Connect Indicator"),
-                         QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("KDE Connect Indicator tool"),
+                         productName,
+                         productVersion,
+                         i18n("%1 menu bar controls", productName),
                          KAboutLicense::GPL,
                          i18n("© 2016–2025 KDE Connect Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
@@ -95,10 +102,10 @@ int main(int argc, char **argv)
 
     DaemonDbusInterface iface;
 
-    auto refreshMenu = [&iface, &proxyModel, &menu]() {
+    auto refreshMenu = [&iface, &proxyModel, &menu, &productName]() {
         menu->clear();
         // Note: This is needed on macOS since a single click on the icon doesn't open the app like on other platforms.
-        menu->addAction(i18n("Open app"), menu, []() {
+        menu->addAction(i18n("Open %1", productName), menu, []() {
             OpenConfig oc;
             oc.openConfiguration();
         });
@@ -169,16 +176,16 @@ int main(int argc, char **argv)
 #else
     KStatusNotifierItem systray;
     helper.systrayIconHook(systray);
-    systray.setToolTip(QStringLiteral("kdeconnect"), QStringLiteral("KDE Connect"), QStringLiteral("KDE Connect"));
+    systray.setToolTip(QStringLiteral("kdeconnect"), productName, productName);
     systray.setCategory(KStatusNotifierItem::Communications);
     systray.setStatus(KStatusNotifierItem::Passive);
     systray.setStandardActionsEnabled(false);
-    QObject::connect(&model, &DevicesModel::rowsChanged, &model, [&systray, &model]() {
+    QObject::connect(&model, &DevicesModel::rowsChanged, &model, [&systray, &model, &productName]() {
         const auto count = model.rowCount();
 #ifndef Q_OS_MACOS // On MacOS, setting status to Active disables color theme syncing of the menu icon
         systray.setStatus(count == 0 ? KStatusNotifierItem::Passive : KStatusNotifierItem::Active);
 #endif
-        systray.setToolTip(QStringLiteral("kdeconnect"), QStringLiteral("KDE Connect"), i18np("%1 device connected", "%1 devices connected", count));
+        systray.setToolTip(QStringLiteral("kdeconnect"), productName, i18np("%1 device connected", "%1 devices connected", count));
     });
 
     systray.setContextMenu(menu);
