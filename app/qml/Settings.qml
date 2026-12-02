@@ -58,6 +58,19 @@ Kirigami.ScrollablePage
                 onActivated: index => DaemonDbusInterface.setNetworkMode(modes[index])
             }
 
+            FormCard.FormCheckDelegate {
+                text: i18n("Clipboard synchronization")
+                checked: clipboardEnabledProperty.value
+                onToggled: DaemonDbusInterface.setClipboardEnabled(checked)
+
+                DBusProperty {
+                    id: clipboardEnabledProperty
+                    object: DaemonDbusInterface
+                    read: "clipboardEnabled"
+                    defaultValue: true
+                }
+            }
+
             FormCard.FormTextFieldDelegate {
                 label: i18n("Manual peers")
                 text: DaemonDbusInterface.customDevices.join(", ")

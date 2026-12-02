@@ -20,6 +20,11 @@
 #include <QtCore>
 #include <QtWidgets/qapplication.h>
 
+#ifdef Q_OS_MAC
+long rakshakPasteboardChangeCount();
+bool rakshakPasteboardIsSensitive();
+#endif
+
 QVariant ClipboardListener::currentContent()
 {
     return m_currentContent;
@@ -46,7 +51,8 @@ ClipboardListener *ClipboardListener::instance()
 
 void ClipboardListener::refreshContent(const QVariant &content, ClipboardListener::ClipboardContentType contentType)
 {
-    m_updateTimestamp = QDateTime::currentDateTime().toMSecsSinceEpoch();
+    m_updateTimestamp = QDateTime::currentMSecsSinceEpoch();
+    m_localContent = true;
     m_currentContent = content;
     m_currentContentType = contentType;
 }
@@ -58,7 +64,8 @@ ClipboardListener::ClipboardListener()
     connect(&m_clipboardMonitorTimer, &QTimer::timeout, this, [this]() {
         updateClipboard(QClipboard::Clipboard);
     });
-    m_clipboardMonitorTimer.start(1000); // Refresh 1s
+    m_clipboardMonitorTimer.setTimerType(Qt::CoarseTimer);
+    m_clipboardMonitorTimer.start(300);
 #endif
     connect(clipboard, &KSystemClipboard::changed, this, &ClipboardListener::updateClipboard);
 }
@@ -69,13 +76,27 @@ void ClipboardListener::updateClipboard(QClipboard::Mode mode)
         return;
     }
 
-    ClipboardListener::ClipboardContentType contentType = ClipboardListener::ClipboardContentTypeUnknown;
-    if (clipboard->mimeData(mode) && clipboard->mimeData(mode)->data(QStringLiteral("x-kde-passwordManagerHint")) == QByteArrayLiteral("secret")) {
-        contentType = ClipboardListener::ClipboardContentTypePassword;
+#ifdef Q_OS_MAC
+    const auto changeCount = rakshakPasteboardChangeCount();
+    if (changeCount == m_changeCount) {
+        return;
+    }
+    m_changeCount = changeCount;
+    if (rakshakPasteboardIsSensitive()) {
+        refreshContent({}, ClipboardContentTypePassword);
+        m_localContent = false;
+        return;
+    }
+#endif
+
+    const QMimeData *currentMime = clipboard->mimeData(mode);
+    ClipboardContentType contentType = ClipboardContentTypeUnknown;
+    if (currentMime && currentMime->data(QStringLiteral("x-kde-passwordManagerHint")) == QByteArrayLiteral("secret")) {
+        contentType = ClipboardContentTypePassword;
     }
 
-    const QMimeData *currentMime = clipboard->mimeData(QClipboard::Clipboard);
-    if (currentMime && currentMime->hasUrls()) {
+    if (contentType == ClipboardContentTypeUnknown && currentMime && currentMime->hasUrls() && !currentMime->urls().isEmpty()
+        && currentMime->urls().first().isLocalFile()) {
         const QList<QUrl> &urls = currentMime->urls();
         // Even though the mime data announces URLs, fetching them might still fail.
         if (urls.isEmpty()) {
@@ -89,7 +110,7 @@ void ClipboardListener::updateClipboard(QClipboard::Mode mode)
 
         refreshContent(url, ClipboardListener::ClipboardContentTypeFile);
         Q_EMIT clipboardChanged(url, ClipboardListener::ClipboardContentTypeFile);
-    } else if (currentMime && currentMime->hasImage()) {
+    } else if (contentType == ClipboardContentTypeUnknown && currentMime && currentMime->hasImage() && !currentMime->hasText()) {
         const QImage imageData = qvariant_cast<QImage>(currentMime->imageData());
 
         if (imageData == m_currentContent) {
@@ -100,18 +121,24 @@ void ClipboardListener::updateClipboard(QClipboard::Mode mode)
         Q_EMIT clipboardChanged(imageData, ClipboardListener::ClipboardContentTypeFile);
     } else {
         const QString content = clipboard->text(QClipboard::Clipboard);
-        if ((content.isEmpty() || content == m_currentContent) && contentType == m_currentContentType) {
+        if (content == m_currentContent && contentType == m_currentContentType) {
             return;
         }
 
         refreshContent(content, contentType);
-        Q_EMIT clipboardChanged(content, contentType);
+        if (!content.isEmpty()) {
+            Q_EMIT clipboardChanged(content, contentType);
+        }
     }
 }
 
 void ClipboardListener::setText(const QString &content)
 {
+    if (m_currentContentType == ClipboardContentTypeUnknown && m_currentContent == content) {
+        return;
+    }
     refreshContent(content, ClipboardListener::ClipboardContentTypeUnknown);
+    m_localContent = false;
     auto mime = new QMimeData;
     mime->setText(content);
     clipboard->setMimeData(mime, QClipboard::Clipboard);
@@ -129,6 +156,7 @@ void ClipboardListener::setFile(const KJob *job)
         }
 
         refreshContent(url, ClipboardContentType::ClipboardContentTypeFile);
+        m_localContent = false;
 
         auto mime = new QMimeData;
         mime->setUrls({url});

@@ -324,6 +324,16 @@ void Daemon::setNetworkMode(const QString &mode)
     }
 }
 
+bool Daemon::clipboardEnabled() const
+{
+    return KdeConnectConfig::instance().clipboardEnabled();
+}
+
+void Daemon::setClipboardEnabled(bool enabled)
+{
+    KdeConnectConfig::instance().setClipboardEnabled(enabled);
+}
+
 QString Daemon::announcedName()
 {
     return KdeConnectConfig::instance().name();

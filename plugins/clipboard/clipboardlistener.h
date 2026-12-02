@@ -37,10 +37,11 @@ protected:
     ClipboardListener();
     void refreshContent(const QVariant &content, ClipboardContentType contentType);
     QVariant m_currentContent;
-    ClipboardContentType m_currentContentType;
+    ClipboardContentType m_currentContentType = ClipboardContentTypeUnknown;
 
 private:
     qint64 m_updateTimestamp = 0;
+    bool m_localContent = false;
 
 public:
     static ClipboardListener *instance();
@@ -51,6 +52,7 @@ public:
     QVariant currentContent();
     ClipboardContentType currentContentType();
     qint64 updateTimestamp();
+    bool hasLocalContent() const { return m_localContent; }
 
 Q_SIGNALS:
     void clipboardChanged(const QVariant &content, ClipboardContentType contentType);
@@ -60,6 +62,7 @@ private:
 
 #ifdef Q_OS_MAC
     QTimer m_clipboardMonitorTimer;
+    long m_changeCount = -1;
 #endif
     KSystemClipboard *clipboard;
 };

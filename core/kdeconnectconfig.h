@@ -58,6 +58,8 @@ public:
     QStringList customDevices() const;
     QString networkMode() const;
     void setNetworkMode(const QString &mode);
+    bool clipboardEnabled() const;
+    void setClipboardEnabled(bool enabled);
 
     /*
      * Paths for config files, there is no guarantee the directories already exist

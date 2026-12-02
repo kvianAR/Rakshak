@@ -281,6 +281,17 @@ void KdeConnectConfig::setNetworkMode(const QString &mode)
     d->m_config->sync();
 }
 
+bool KdeConnectConfig::clipboardEnabled() const
+{
+    return d->m_config->value(QStringLiteral("rakshakClipboardEnabled"), true).toBool();
+}
+
+void KdeConnectConfig::setClipboardEnabled(bool enabled)
+{
+    d->m_config->setValue(QStringLiteral("rakshakClipboardEnabled"), enabled);
+    d->m_config->sync();
+}
+
 QStringList KdeConnectConfig::customDevices() const
 {
     return d->m_config->value(QStringLiteral("customDevices")).toStringList();

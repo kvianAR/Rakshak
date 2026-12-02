@@ -8,11 +8,13 @@
 
 #include "clipboardlistener.h"
 #include "core/daemon.h"
+#include "core/kdeconnectconfig.h"
 #include "core/filetransferjob.h"
 #include "plugin_clipboard_debug.h"
 
 #include <KPluginFactory>
 #include <QBuffer>
+#include <QDateTime>
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QImage>
@@ -65,14 +67,15 @@ void ClipboardPlugin::clipboardChanged(const QVariant &content, ClipboardListene
 void ClipboardPlugin::configChanged()
 {
     autoShare = config()->getBool(QStringLiteral("autoShare"), config()->getBool(QStringLiteral("sendUnknown"), true));
-    sharePasswords = config()->getBool(QStringLiteral("sendPassword"), true);
+    sharePasswords = config()->getBool(QStringLiteral("sendPassword"), false);
+    incomingEnabled = config()->getBool(QStringLiteral("incomingEnabled"), true);
+    outgoingEnabled = config()->getBool(QStringLiteral("outgoingEnabled"), true);
     Q_EMIT autoShareDisabledChanged(isAutoShareDisabled());
 }
 
 bool ClipboardPlugin::isAutoShareDisabled()
 {
-    // Return true also if autoShare is enabled but disabled for passwords
-    return !autoShare || !sharePasswords;
+    return !autoShare || !outgoingEnabled || !KdeConnectConfig::instance().clipboardEnabled();
 }
 
 void ClipboardPlugin::sendClipboard()
@@ -83,6 +86,17 @@ void ClipboardPlugin::sendClipboard()
 
 void ClipboardPlugin::sendClipboard(const QVariant &content)
 {
+    if (!outgoingEnabled || !KdeConnectConfig::instance().clipboardEnabled()) {
+        return;
+    }
+    const auto type = ClipboardListener::instance()->currentContentType();
+#ifdef Q_OS_MAC
+    if (type == ClipboardListener::ClipboardContentTypePassword) {
+#else
+    if (type == ClipboardListener::ClipboardContentTypePassword && !sharePasswords) {
+#endif
+        return;
+    }
     if (content.typeId() == QMetaType::QUrl) {
         NetworkPacket np{PACKET_TYPE_CLIPBOARD_FILE};
 
@@ -90,15 +104,15 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
         QSharedPointer<QFile> ioFile(new QFile(url.toLocalFile()));
 
         const qsizetype fileSize = ioFile->size();
-        const qsizetype configSize = config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50) * ONE_MB;
+        const qsizetype configSize = qBound(0, config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50), 1024) * ONE_MB;
 
         qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << fileSize << " " << configSize;
 
         if (!QFileInfo(*ioFile).isFile()) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not open file " << url.toDisplayString();
+            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Clipboard item is not a local file";
             return;
         } else if (fileSize > configSize) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "File exceeds the max clipboard file size " << url.toDisplayString();
+            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Clipboard file exceeds the configured size";
             return;
         } else {
             np.setPayload(ioFile, ioFile->size());
@@ -113,7 +127,7 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
 
         if (imageData.save(buffer.get(), CLIPBOARD_IMAGE_FORMAT, 100)) {
             const qsizetype imageSize = buffer->size();
-            const qsizetype configSize = config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50) * ONE_MB;
+            const qsizetype configSize = qBound(0, config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50), 1024) * ONE_MB;
 
             if (imageSize > configSize) {
                 qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Image exceeds the max clipboard file size";
@@ -132,7 +146,10 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
     } else {
         NetworkPacket np{PACKET_TYPE_CLIPBOARD};
 
-        QString contentStr = content.toString();
+        const QString contentStr = content.toString();
+        if (contentStr.isEmpty() || contentStr.toUtf8().size() > ONE_MB) {
+            return;
+        }
 
         np.set(QStringLiteral("content"), contentStr);
         sendPacket(np);
@@ -141,38 +158,48 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
 
 void ClipboardPlugin::sendConnectPacket()
 {
-    if (!autoShare || (!sharePasswords && ClipboardListener::instance()->currentContentType() == ClipboardListener::ClipboardContentTypePassword)) {
-        // avoid sharing clipboard if the content is no need to share
+    auto *listener = ClipboardListener::instance();
+    if (isAutoShareDisabled() || !listener->hasLocalContent() || listener->currentContentType() != ClipboardListener::ClipboardContentTypeUnknown) {
         return;
     }
-
+    const auto content = listener->currentContent().toString();
+    if (content.isEmpty() || content.toUtf8().size() > ONE_MB) {
+        return;
+    }
     NetworkPacket np(PACKET_TYPE_CLIPBOARD_CONNECT,
-                     {{QStringLiteral("content"), ClipboardListener::instance()->currentContent()},
-                      {QStringLiteral("timestamp"), ClipboardListener::instance()->updateTimestamp()}});
+                     {{QStringLiteral("content"), content}, {QStringLiteral("timestamp"), listener->updateTimestamp()}});
     sendPacket(np);
 }
 
 void ClipboardPlugin::receivePacket(const NetworkPacket &np)
 {
+    if (!incomingEnabled || !KdeConnectConfig::instance().clipboardEnabled()) {
+        return;
+    }
     if (np.type() == PACKET_TYPE_CLIPBOARD_FILE) {
-        if (np.hasPayload() && np.has(QStringLiteral("filename"))) {
+        const int maxMb = qBound(0, config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50), 1024);
+        if (np.hasPayload() && np.payloadSize() > 0 && np.payloadSize() <= maxMb * ONE_MB && np.has(QStringLiteral("filename"))) {
             QTemporaryDir tmpDir;
-            tmpDir.setAutoRemove(false);
-
+            if (!tmpDir.isValid()) {
+                return;
+            }
             const auto filename = np.get<QString>(QStringLiteral("filename"));
             const QString filePath = QDir::cleanPath(tmpDir.filePath(filename));
             if (!filePath.startsWith(tmpDir.path() + QStringLiteral("/"))) {
                 qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Directory traversal detected";
                 return;
             }
+            tmpDir.setAutoRemove(false);
             const QUrl destination = QUrl::fromLocalFile(filePath);
 
             FileTransferJob *job = np.createPayloadTransferJob(destination);
             job->setProperty("destUrl", destination.toString());
             job->setProperty("immediateProgressReporting", true);
 
-            connect(job, &KJob::result, this, [](KJob *job) -> void {
-                ClipboardListener::instance()->setFile(job);
+            connect(job, &KJob::result, this, [this](KJob *job) {
+                if (incomingEnabled && KdeConnectConfig::instance().clipboardEnabled()) {
+                    ClipboardListener::instance()->setFile(job);
+                }
             });
 
             job->start();
@@ -183,13 +210,17 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
         return;
     }
 
-    QString content = np.get<QString>(QStringLiteral("content"));
+    const auto field = np.body().value(QStringLiteral("content"));
+    if (field.typeId() != QMetaType::QString || field.toString().toUtf8().size() > ONE_MB) {
+        return;
+    }
+    const QString content = field.toString();
     if (np.type() == PACKET_TYPE_CLIPBOARD) {
         ClipboardListener::instance()->setText(content);
     } else if (np.type() == PACKET_TYPE_CLIPBOARD_CONNECT) {
         qint64 packetTime = np.get<qint64>(QStringLiteral("timestamp"));
         // If the packetTime is 0, it means the timestamp is unknown (so do nothing).
-        if (packetTime == 0 || packetTime < ClipboardListener::instance()->updateTimestamp()) {
+        if (packetTime <= ClipboardListener::instance()->updateTimestamp() || packetTime > QDateTime::currentMSecsSinceEpoch() + 60000) {
             qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Ignoring clipboard without timestamp";
             return;
         }

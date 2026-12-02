@@ -18,7 +18,9 @@ Kirigami.ScrollablePage {
 
     Component.onCompleted: {
         autoShare.checked = config.getBool("autoShare", config.getBool("sendUnknown", true))
-        password.checked = config.getBool("sendPassword", true)
+        password.checked = config.getBool("sendPassword", false)
+        receiveClipboard.checked = config.getBool("incomingEnabled", true)
+        sendClipboard.checked = config.getBool("outgoingEnabled", true)
         maxClipboardFileSizeMB.value = config.getInt(max_clipboard_file_size, 50)
     }
 
@@ -30,7 +32,20 @@ Kirigami.ScrollablePage {
         }
 
         QQC2.CheckBox {
+            id: receiveClipboard
+            text: i18nd("kdeconnect-plugins", "Receive clipboard changes from this device")
+            onClicked: config.set("incomingEnabled", checked)
+        }
+
+        QQC2.CheckBox {
+            id: sendClipboard
+            text: i18nd("kdeconnect-plugins", "Allow sending clipboard content to this device")
+            onClicked: config.set("outgoingEnabled", checked)
+        }
+
+        QQC2.CheckBox {
             id: autoShare
+            enabled: sendClipboard.checked
             text: i18nd("kdeconnect-plugins", "Automatically share the clipboard from this device")
             focus: true
             onClicked: config.set("autoShare", checked)
@@ -39,6 +54,7 @@ Kirigami.ScrollablePage {
 
         QQC2.CheckBox {
             id: password
+            visible: Qt.platform.os !== "osx"
             text: i18nd("kdeconnect-plugins", "Including passwords (as marked by password managers)")
             onClicked: config.set("sendPassword", checked)
         }
@@ -47,7 +63,7 @@ Kirigami.ScrollablePage {
             QQC2.SpinBox {
                 id: maxClipboardFileSizeMB
                 from: 0
-                to: 1000000
+                to: 1024
                 onValueModified: config.set(max_clipboard_file_size, value)
             }
 

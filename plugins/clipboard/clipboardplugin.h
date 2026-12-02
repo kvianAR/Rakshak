@@ -81,4 +81,6 @@ private Q_SLOTS:
 private:
     bool autoShare;
     bool sharePasswords;
+    bool incomingEnabled;
+    bool outgoingEnabled;
 };
