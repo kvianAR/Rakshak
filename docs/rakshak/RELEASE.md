@@ -40,7 +40,15 @@ craft --no-cache --options "kde/applications/kdeconnect-kde.srcDir=$RAKSHAK_SOUR
 craft --options "kde/applications/kdeconnect-kde.srcDir=$RAKSHAK_SOURCE" --package kde/applications/kdeconnect-kde
 ```
 
-Craft stages the app with the upstream packaging name. The release step copies and renames the completed bundle to `Rakshak.app`, keeps the bundle identifier, and sets the minimum OS to match its bundled libraries. The installer image is optional. Qt and KDE frameworks come from the Craft dependency set.
+Craft stages the app with the upstream packaging name. Use the exporter with that staged app and a new output directory.
+
+```bash
+"$RAKSHAK_SOURCE/scripts/export-macos-release.sh" \
+  "$RAKSHAK_CRAFT_ROOT/build/kde/applications/kdeconnect-kde/archive/Applications/KDE/KDE Connect.app" \
+  "$RAKSHAK_SOURCE/../release"
+```
+
+The exporter copies the completed bundle to `Rakshak.app`, ad-hoc signs it, and generates `Rakshak-0.1.1.dmg`. The release uses an ARM64 Craft dependency set with a macOS 14.4 minimum.
 
 - [KDE Craft](https://develop.kde.org/docs/getting-started/building/craft/)
 - [Official KDE Connect protocol and desktop source](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3)
