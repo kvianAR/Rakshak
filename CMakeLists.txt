@@ -17,10 +17,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 #set(CMAKE_COMPILE_WARNING_AS_ERROR TRUE)
 
 if(APPLE)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
-    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" RAKSHAK_VERSION LIMIT_COUNT 1)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/RAKSHAK_VERSION.txt")
+    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/RAKSHAK_VERSION.txt" RAKSHAK_VERSION LIMIT_COUNT 1)
     if(NOT RAKSHAK_VERSION MATCHES "^[0-9]+[.][0-9]+[.][0-9]+$")
-        message(FATAL_ERROR "Rakshak VERSION must have major.minor.patch format")
+        message(FATAL_ERROR "RAKSHAK_VERSION.txt must have major.minor.patch format")
     endif()
     add_compile_definitions(RAKSHAK_DISPLAY_VERSION="${RAKSHAK_VERSION}v")
     # The default install paths would create one bundle per executable, but we want a single app bundle

@@ -1,4 +1,4 @@
-# Rakshak 0.1.1v
+# Rakshak 0.1.2v
 
 Rakshak is a macOS fork of KDE Connect 26.08.3 at commit `69ecd8e5cb07b37d49d696419049f3962d918057`. It uses the upstream C++/Qt/QML app, notification and tray UI, plugins, daemon, and KDE Connect protocol. Rakshak extensions use capability negotiation over the paired KDE Connect connection. Official phone apps can continue using the KDE features they advertise.
 
@@ -43,7 +43,7 @@ Use a native ARM64 KDE Craft prefix with the KDE Connect blueprint, macOS SDK an
 
 ```bash
 export RAKSHAK_SOURCE="$PWD"
-export RAKSHAK_RELEASE_DIR="$HOME/.local/share/rakshak-release/$(cat VERSION)"
+export RAKSHAK_RELEASE_DIR="$HOME/.local/share/rakshak-release/$(cat RAKSHAK_VERSION.txt)"
 export RAKSHAK_CRAFT_ROOT="$HOME/.local/share/rakshak-craft"
 source "$RAKSHAK_CRAFT_ROOT/craft/craftenv.sh"
 craft --install-deps kde/applications/kdeconnect-kde
@@ -68,10 +68,10 @@ Use a local destination for the unpacked app because a File Provider folder can 
 
 ## Version the next app release
 
-1. Increment [VERSION](../../VERSION) before building a new app release. The next patch after `0.1.1` is `0.1.2`. For a minor or major release, follow SemVer.
-2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.2` appears as `0.1.2v`. The exporter checks the built version and names the DMG from it.
+1. Increment [RAKSHAK_VERSION.txt](../../RAKSHAK_VERSION.txt) before building a new app release. The next patch after `0.1.2` is `0.1.3`. For a minor or major release, follow SemVer.
+2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.3` appears as `0.1.3v`. The exporter checks the built version and names the DMG from it.
 3. Verify the bundle signature, image, and SHA-256 checksums. Update the build report and QA results for that release.
-4. Publish a new GitHub release under tag `v0.1.2` with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
+4. Publish a new GitHub release under its matching tag, such as `v0.1.3`, with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
 
 Documentation-only changes can go to `main` between app releases.
 

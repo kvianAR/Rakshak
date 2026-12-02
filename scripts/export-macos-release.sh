@@ -11,7 +11,7 @@ fi
 source_bundle="$1"
 release_dir="$2"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-expected_version="$(cat "$script_dir/../VERSION")"
+expected_version="$(cat "$script_dir/../RAKSHAK_VERSION.txt")"
 
 if [[ ! -d "$source_bundle" || -e "$release_dir" ]]; then
     printf 'Provide a packaged app and a new destination.\n' >&2
