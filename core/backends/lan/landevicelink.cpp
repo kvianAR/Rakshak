@@ -115,7 +115,11 @@ bool LanDeviceLink::sendPacket(NetworkPacket &np)
 
         return true;
     } else {
-        int written = m_socket->write(np.serialize());
+        if (np.type() == QStringLiteral("rakshak.screen.v1") && np.has(QStringLiteral("jpeg"))
+            && m_socket->bytesToWrite() + m_socket->encryptedBytesToWrite() > 1024 * 1024) {
+            return false;
+        }
+        const auto written = m_socket->write(np.serialize());
 
         // Actually we can't detect if a packet is received or not. We keep TCP
         //"ESTABLISHED" connections that look legit (return true when we use them),

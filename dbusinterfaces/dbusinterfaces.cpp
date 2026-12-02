@@ -111,6 +111,14 @@ MprisDbusInterface::MprisDbusInterface(const QString &id, QObject *parent)
     connect(this, &OrgKdeKdeconnectDeviceMprisremoteInterface::propertiesChanged, this, &MprisDbusInterface::propertiesChangedProxy);
 }
 
+RakshakScreenDbusInterface::RakshakScreenDbusInterface(const QString &id, QObject *parent)
+    : OrgKdeKdeconnectDeviceRakshakscreenInterface(QStringLiteral("org.kde.kdeconnect"),
+                                                   QStringLiteral("/modules/kdeconnect/devices/%1/rakshakscreen").arg(id),
+                                                   QDBusConnection::sessionBus(),
+                                                   parent)
+{
+}
+
 RemoteControlDbusInterface::RemoteControlDbusInterface(const QString &id, QObject *parent)
     : OrgKdeKdeconnectDeviceRemotecontrolInterface(DaemonDbusInterface::activatedService(),
                                                    QLatin1String("/modules/kdeconnect/devices/%1/remotecontrol").arg(id),

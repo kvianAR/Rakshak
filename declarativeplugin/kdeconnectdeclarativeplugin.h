@@ -349,6 +349,27 @@ public:
     }
 };
 
+class RakshakScreenDbusInterfaceForeign
+{
+    Q_GADGET
+    QML_NAMED_ELEMENT(RakshakScreenDbusInterface)
+    QML_UNCREATABLE("")
+    QML_FOREIGN(RakshakScreenDbusInterface)
+};
+
+class RakshakScreenDbusInterfaceFactory : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+
+public:
+    Q_INVOKABLE RakshakScreenDbusInterface *create(const QString &deviceId)
+    {
+        return new RakshakScreenDbusInterface(deviceId);
+    }
+};
+
 class RemoteControlDbusInterfaceFactory : public QObject
 {
     Q_OBJECT

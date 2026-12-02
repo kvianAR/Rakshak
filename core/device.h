@@ -85,6 +85,12 @@ public:
     Q_SCRIPTABLE bool remoteInputActive() const { return m_remoteInputActive; }
     void setRemoteInputActive(bool active);
     Q_SCRIPTABLE void stopRemoteInput();
+    Q_SCRIPTABLE bool screenSharingActive() const
+    {
+        return m_screenSharingActive;
+    }
+    void setScreenSharingActive(bool active);
+    Q_SCRIPTABLE void stopScreenSharing();
     Q_SCRIPTABLE bool isPairRequested() const;
     Q_SCRIPTABLE bool isPairRequestedByPeer() const;
     virtual bool isReachable() const;
@@ -132,6 +138,7 @@ private Q_SLOTS:
 
 Q_SIGNALS:
     Q_SCRIPTABLE void remoteInputActiveChanged(bool active);
+    Q_SCRIPTABLE void screenSharingActiveChanged(bool active);
     Q_SCRIPTABLE void pluginsChanged();
     Q_SCRIPTABLE void linksChanged();
     Q_SCRIPTABLE void reachableChanged(bool reachable);
@@ -143,6 +150,7 @@ Q_SIGNALS:
 
 private:
     bool m_remoteInputActive = false;
+    bool m_screenSharingActive = false;
     void init();
     void notifyPairStateChanged();
     class DevicePrivate;

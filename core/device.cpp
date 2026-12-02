@@ -422,6 +422,21 @@ void Device::stopRemoteInput()
     }
 }
 
+void Device::setScreenSharingActive(bool active)
+{
+    if (m_screenSharingActive != active) {
+        m_screenSharingActive = active;
+        Q_EMIT screenSharingActiveChanged(active);
+    }
+}
+
+void Device::stopScreenSharing()
+{
+    if (auto *screen = plugin(QStringLiteral("kdeconnect_rakshakscreen"))) {
+        QMetaObject::invokeMethod(screen, "stop");
+    }
+}
+
 PairState Device::pairState() const
 {
     return d->m_pairingHandler->pairState();

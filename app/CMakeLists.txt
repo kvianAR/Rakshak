@@ -34,6 +34,7 @@ ecm_target_qml_sources(kdeconnect-app SOURCES
     qml/Main.qml
     qml/mpris.qml
     qml/mousepad.qml
+    qml/ScreenShare.qml
     qml/presentationRemote.qml
     qml/PluginItem.qml
     qml/BatteryInfo.qml

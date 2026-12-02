@@ -239,6 +239,14 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
+                pluginName: "rakshakscreen"
+                name: i18n("Screen Sharing")
+                component: "ScreenShare.qml"
+                interfaceFactory: RakshakScreenDbusInterfaceFactory
+                section: "action"
+                device: root.currentDevice
+            },
+            PluginItem {
                 readonly property QtObject virtualMonitor: VirtualmonitorDbusInterfaceFactory.create(root.currentDevice.id())
                 pluginName: "virtualmonitor"
                 name: virtualMonitor.active ? i18n("Stop virtual monitor session") : i18n("Use device as an external monitor")

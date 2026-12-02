@@ -21,6 +21,7 @@
 #include "generated/lockdeviceinterface.h"
 #include "generated/mprisremoteinterface.h"
 #include "generated/notificationinterface.h"
+#include "generated/rakshakscreeninterface.h"
 #include "generated/remotecommandsinterface.h"
 #include "generated/remotecontrolinterface.h"
 #include "generated/remotekeyboardinterface.h"
@@ -158,6 +159,13 @@ public:
 
 Q_SIGNALS:
     void propertiesChangedProxy();
+};
+
+class KDECONNECTDBUSINTERFACES_EXPORT RakshakScreenDbusInterface : public OrgKdeKdeconnectDeviceRakshakscreenInterface
+{
+    Q_OBJECT
+public:
+    explicit RakshakScreenDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
 class KDECONNECTDBUSINTERFACES_EXPORT RemoteControlDbusInterface : public OrgKdeKdeconnectDeviceRemotecontrolInterface

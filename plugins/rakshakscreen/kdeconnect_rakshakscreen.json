@@ -1,0 +1,12 @@
+{
+    "$schema": "../kdeconnect.schema.json",
+    "KPlugin": {
+        "Description": "Share a Mac display after local approval",
+        "EnabledByDefault": true,
+        "Icon": "video-display",
+        "License": "GPL",
+        "Name": "Rakshak Screen Sharing"
+    },
+    "X-KdeConnect-OutgoingPacketType": ["rakshak.screen.v1"],
+    "X-KdeConnect-SupportedPacketType": ["rakshak.screen.v1"]
+}
