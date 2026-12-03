@@ -26,6 +26,7 @@
 
 #include <dbushelper.h>
 
+#include "core/productbranding.h"
 #include "desktop_daemon.h"
 #include "kdeconnect-version.h"
 
@@ -72,10 +73,11 @@ int main(int argc, char *argv[])
     qputenv("SOLID_DISABLE_KDECONNECT", "1");
 
     QApplication app(argc, argv);
+    const auto description = i18n("%1 Daemon", desktopProductName());
     KAboutData aboutData(QStringLiteral("kdeconnect.daemon"),
-                         i18n("KDE Connect Daemon"),
+                         description,
                          QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("KDE Connect Daemon"),
+                         description,
                          KAboutLicense::GPL,
                          i18n("© 2015–2025 KDE Connect Team"));
     KAboutData::setApplicationData(aboutData);

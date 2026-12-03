@@ -70,7 +70,7 @@ Kirigami.ApplicationWindow
     }
 
     pageStack.initialPage: ConversationList {
-        title: i18nd("kdeconnect-sms", "KDE Connect SMS")
+        title: Qt.application.displayName
         devicesCount: root.devicesCount;
     }
 
@@ -103,6 +103,7 @@ Kirigami.ApplicationWindow
                 }
             },
             Kirigami.Action {
+                visible: Qt.platform.os !== "osx"
                 text: i18nd("kdeconnect-sms", "About")
                 icon.name: "help-about"
                 onTriggered: {
@@ -112,6 +113,7 @@ Kirigami.ApplicationWindow
                 }
             },
             Kirigami.Action {
+                visible: Qt.platform.os !== "osx"
                 text: i18nd("kdeconnect-sms", "About KDE")
                 icon.name: "kde-symbolic"
                 onTriggered: {

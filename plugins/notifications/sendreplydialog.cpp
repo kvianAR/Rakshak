@@ -15,6 +15,7 @@
 
 #include <KLocalizedString>
 
+#include "core/productbranding.h"
 #include "ui_sendreplydialog.h"
 
 SendReplyDialog::SendReplyDialog(const QString &originalMessage, const QString &replyId, const QString &topicName, QWidget *parent)
@@ -37,7 +38,7 @@ SendReplyDialog::SendReplyDialog(const QString &originalMessage, const QString &
 
     connect(this, &QDialog::accepted, this, sendButtonClicked);
     setWindowTitle(topicName);
-    setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    setWindowIcon(desktopProductIcon());
     setAttribute(Qt::WA_DeleteOnClose);
     m_ui->replyEdit->setFocus();
 }

@@ -14,6 +14,7 @@
 #include <QStandardPaths>
 #include <QWindow>
 
+#include "../core/productbranding.h"
 #include "kdeconnect-version.h"
 #include <KAboutData>
 #include <KColorSchemeManager>
@@ -41,7 +42,7 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kdeconnect-app");
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    app.setWindowIcon(desktopProductIcon());
 #if defined(Q_OS_MAC)
     const auto productName = QStringLiteral("Rakshak");
     const auto productVersion = QStringLiteral(RAKSHAK_DISPLAY_VERSION);
@@ -59,14 +60,9 @@ int main(int argc, char *argv[])
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
     aboutData.setTranslator(i18nc("NAME OF TRANSLATORS", "Your names"), i18nc("EMAIL OF TRANSLATORS", "Your emails"));
     aboutData.setBugAddress("https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&component=common");
-    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    aboutData.setProgramLogo(desktopProductIcon());
     KAboutData::setApplicationData(aboutData);
     app.setApplicationDisplayName(productName);
-#if defined(Q_OS_MAC)
-    const QIcon bundleIcon(app.applicationDirPath() + QStringLiteral("/../Resources/Rakshak.icns"));
-    app.setWindowIcon(bundleIcon);
-#endif
-
     KCrash::initialize();
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MAC)

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
 
+#include "core/productbranding.h"
 #include <QAbstractButton>
 #include <QAbstractListModel>
 #include <QApplication>
@@ -48,8 +49,8 @@ enum class HandlerMode {
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
-    const QString description = i18n("KDE Connect URL handler");
+    app.setWindowIcon(desktopProductIcon());
+    const QString description = i18n("%1 URL handler", desktopProductName());
     KAboutData aboutData(QStringLiteral("kdeconnect.handler"),
                          description,
                          QStringLiteral(KDECONNECT_VERSION_STRING),
@@ -58,7 +59,7 @@ int main(int argc, char **argv)
                          i18n("© 2015–2025 KDE Connect Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@gmail.org"));
-    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    aboutData.setProgramLogo(desktopProductIcon());
     KAboutData::setApplicationData(aboutData);
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MAC)

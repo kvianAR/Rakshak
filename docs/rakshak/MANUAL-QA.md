@@ -1,14 +1,14 @@
-# Rakshak 0.1.4v with built-in Tailscale · Manual testing
+# Rakshak 0.1.5v with built-in Tailscale · Manual testing
 
 **Sab rows pending hain.** Build compilation aur package signature checks alag hain. Is sheet mein device, OS version, KDE Connect version, network mode, expected result, actual result aur Pass/Fail record karo. Clipboard, keystrokes, private keys ya screen contents logs mein paste mat karo. Dummy text aur non-sensitive test windows use karo.
 
 ## Install and identify the updated build
 
-Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.4/Rakshak-0.1.4v-macOS-arm64.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Dono Macs par main window title **Rakshak 0.1.4v** aur **Settings → About Rakshak** ke neeche **Version 0.1.4v** check karo. Built-in Tailscale controls **Settings → Private network inside Rakshak** mein milenge.
+Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.5/Rakshak-0.1.5v-macOS-arm64.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Dono Macs par main window title **Rakshak 0.1.5v** aur **Settings** ke end mein **Version 0.1.5v** check karo. Built-in Tailscale controls **Settings → Private network inside Rakshak** mein milenge.
 
 ## Setup
 
-1. **Mac A** aur **Mac B** par original KDE Connect quit karo, phir dono par same Rakshak build open karo. Phone par official KDE Connect use karo. App icon Finder, Dock aur menu bar mein verify karo. Light/Dark Mode aur app version bhi check karo.
+1. **Mac A** aur **Mac B** par original KDE Connect quit karo, phir dono par same Rakshak build open karo. Phone par official KDE Connect use karo. App icon Finder, Dock aur menu bar mein verify karo. Light/Dark Mode aur app version bhi check karo. Welcome screen par orange Rakshak logo dekho. Store cards aur Settings ke dono About rows gayab hone chahiye.
 2. Pehle same Wi-Fi par pair karo. Dono devices par displayed pairing verification match honi chahiye. Reject, accept, unpair aur pair again bhi verify karo.
 3. **Mac A** par **Settings → Private network inside Rakshak → Connect private network** dabao. **Sign in to Tailscale** se browser approval complete karo. Rakshak mein wapas aakar **Connected** aur Mac A ka private IP dekho.
 4. **Mac B** par wahi steps karo aur browser mein **same tailnet** join karo. Organization approval lage toh dono nodes approve hone ke baad aage badho.

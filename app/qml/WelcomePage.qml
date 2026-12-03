@@ -12,10 +12,10 @@ import org.kde.kirigamiaddons.formcard as FormCard
 
 FormCard.FormCardPage {
     id: root
-
+    readonly property bool isRakshak: Qt.platform.os === "osx"
 
     Kirigami.Icon {
-        source: "kdeconnect"
+        source: root.isRakshak ? "qrc:/rakshak/Rakshak.png" : "kdeconnect"
         implicitWidth: Kirigami.Units.iconSizes.huge
         implicitHeight: Kirigami.Units.iconSizes.huge
 
@@ -32,7 +32,9 @@ FormCard.FormCardPage {
     }
 
     Controls.Label {
-        text: i18nc("@info", "Make sure to install KDE Connect on your other devices.")
+        text: root.isRakshak
+            ? i18nc("@info", "Select a paired device or refresh the list to find nearby devices.")
+            : i18nc("@info", "Make sure to install KDE Connect on your other devices.")
         horizontalAlignment: Qt.AlignHCenter
         wrapMode: Text.WordWrap
 
@@ -41,12 +43,14 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
+        visible: !root.isRakshak
         title: i18nc("@title:context", "KDE Connect Android App")
 
         Layout.topMargin: Kirigami.Units.gridUnit
     }
 
     FormCard.FormCard {
+        visible: !root.isRakshak
         FormCard.FormButtonDelegate {
             text: i18nc("Android Application Store", "F-Droid")
             onClicked: Qt.openUrlExternally("https://f-droid.org/repository/browse/?fdid=org.kde.kdeconnect_tp")
@@ -61,10 +65,12 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
+        visible: !root.isRakshak
         title: i18nc("@title:context", "KDE Connect iOS App")
     }
 
     FormCard.FormCard {
+        visible: !root.isRakshak
         FormCard.FormButtonDelegate {
             text: i18n("Apple Store")
             onClicked: Qt.openUrlExternally("https://apps.apple.com/us/app/kde-connect/id1580245991")

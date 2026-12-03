@@ -22,6 +22,7 @@
 #include <KSharedConfig>
 #include <KWindowSystem>
 
+#include "core/productbranding.h"
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QIcon>
@@ -79,9 +80,9 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kdeconnect-sms");
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    app.setWindowIcon(desktopProductIcon());
     KAboutData aboutData(QStringLiteral("kdeconnect.sms"),
-                         i18n("KDE Connect SMS"),
+                         i18n("%1 SMS", desktopProductName()),
                          QStringLiteral(KDECONNECT_VERSION_STRING),
                          i18n("SMS Instant Messaging"),
                          KAboutLicense::GPL,

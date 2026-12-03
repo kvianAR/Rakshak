@@ -27,6 +27,7 @@
 #include <KDBusService>
 #include <KLocalizedString>
 
+#include "core/productbranding.h"
 #include "dbusinterfaces/dbusinterfaces.h"
 #include "deviceindicator.h"
 #include "kdeconnect-version.h"
@@ -77,7 +78,7 @@ int main(int argc, char **argv)
                          i18n("© 2016–2025 KDE Connect Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
-    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    aboutData.setProgramLogo(desktopProductIcon());
     KAboutData::setApplicationData(aboutData);
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MAC)

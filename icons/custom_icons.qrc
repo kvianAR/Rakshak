@@ -46,4 +46,7 @@
 <qresource prefix="/icons/kdeconnect/">
     <file alias="kdeconnect.svg">app/sc-apps-kdeconnect.svg</file>
 </qresource>
+<qresource prefix="/rakshak">
+    <file alias="Rakshak.png">macos/AppIcon.appiconset/Rakshak-256.png</file>
+</qresource>
 </RCC>

@@ -25,6 +25,7 @@
 #include "dbushelper.h"
 #include "deviceinfo.h"
 #include "pluginloader.h"
+#include "productbranding.h"
 #include "sslhelper.h"
 
 #ifdef Q_OS_MACOS
@@ -407,7 +408,7 @@ void KdeConnectConfig::generatePrivateKey(const QString &keyPath)
     d->m_privateKey = SslHelper::generateEcPrivateKey();
     if (d->m_privateKey.isNull()) {
         qCritical() << "Could not generate the private key";
-        Daemon::instance()->reportError(i18n("KDE Connect failed to start"), i18n("Could not generate the private key."));
+        Daemon::instance()->reportError(i18n("%1 failed to start", desktopProductName()), i18n("Could not generate the private key."));
     }
 
 #ifdef Q_OS_MACOS
@@ -434,7 +435,7 @@ void KdeConnectConfig::generatePrivateKey(const QString &keyPath)
     d->m_config->sync();
 
     if (error) {
-        Daemon::instance()->reportError(QStringLiteral("KDE Connect"), i18n("Could not store private key file: %1", keyPath));
+        Daemon::instance()->reportError(desktopProductName(), i18n("Could not store private key file: %1", keyPath));
     }
 #endif
 }
@@ -450,7 +451,7 @@ void KdeConnectConfig::generateCertificate(const QString &certPath)
     d->m_certificate = SslHelper::generateSelfSignedCertificate(d->m_privateKey, uuid);
     if (d->m_certificate.isNull()) {
         qCritical() << "Could not generate a certificate";
-        Daemon::instance()->reportError(i18n("KDE Connect failed to start"), i18n("Could not generate the device certificate."));
+        Daemon::instance()->reportError(i18n("%1 failed to start", desktopProductName()), i18n("Could not generate the device certificate."));
     }
 
     QFile cert(certPath);
@@ -466,6 +467,6 @@ void KdeConnectConfig::generateCertificate(const QString &certPath)
     }
 
     if (error) {
-        Daemon::instance()->reportError(QStringLiteral("KDE Connect"), i18n("Could not store certificate file: %1", certPath));
+        Daemon::instance()->reportError(desktopProductName(), i18n("Could not store certificate file: %1", certPath));
     }
 }

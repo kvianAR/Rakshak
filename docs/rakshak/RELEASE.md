@@ -1,4 +1,4 @@
-# Rakshak 0.1.4v
+# Rakshak 0.1.5v
 
 Rakshak is a macOS fork of KDE Connect 26.08.3 at commit `69ecd8e5cb07b37d49d696419049f3962d918057`. It uses the upstream C++/Qt/QML app, notification and tray UI, plugins, daemon, and KDE Connect protocol. Rakshak extensions use capability negotiation over the paired KDE Connect connection. Official phone apps can continue using the KDE features they advertise.
 
@@ -68,10 +68,10 @@ Use a local destination for the unpacked app because a File Provider folder can 
 
 ## Version the next app release
 
-1. Increment [RAKSHAK_VERSION.txt](../../RAKSHAK_VERSION.txt) before building a new app release. The next patch after `0.1.4` is `0.1.5`. For a minor or major release, follow SemVer.
-2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.5` appears as `0.1.5v`. The running version is shown in the main window title and Settings under About Rakshak. The exporter checks the built version and names the DMG from it.
+1. Increment [RAKSHAK_VERSION.txt](../../RAKSHAK_VERSION.txt) before building a new app release. The next patch after `0.1.5` is `0.1.6`. For a minor or major release, follow SemVer.
+2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.6` appears as `0.1.6v`. The running version is shown in the main window title and at the bottom of Settings. The exporter checks the built version and names the DMG from it.
 3. Verify the bundle signature, image, and SHA-256 checksums. Update the build report and QA results for that release.
-4. Publish a new GitHub release under its matching tag, such as `v0.1.5`, with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
+4. Publish a new GitHub release under its matching tag, such as `v0.1.6`, with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
 
 Documentation-only changes can go to `main` between app releases.
 
