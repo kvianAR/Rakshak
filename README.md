@@ -24,7 +24,7 @@ Open the [latest release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases
 2. Mount the DMG and drag **Rakshak.app** into **Applications**. Select **Replace** if updating an existing copy.
 3. Open **Rakshak** and choose **Open Rakshak** from its menu bar icon.
 
-For future updates, use **Settings → Download update** and install the latest DMG over the same app in Applications.
+**Settings** shows the installed version and the status of in-app updates. For now, use the DMG from GitHub Releases to update the same app in Applications.
 
 ## Pair two Macs on different Wi-Fi networks
 

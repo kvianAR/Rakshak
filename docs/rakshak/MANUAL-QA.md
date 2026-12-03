@@ -4,7 +4,7 @@
 
 ## Install and identify the updated build
 
-Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.5/Rakshak-0.1.5v-macOS-arm64.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Dono Macs par main window title **Rakshak 0.1.5v** aur **Settings** ke end mein **Version 0.1.5v** check karo. Built-in Tailscale controls **Settings → Private network inside Rakshak** mein milenge. **Download update** se latest private GitHub release khulni chahiye.
+Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.5/Rakshak-0.1.5.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Existing copy update karte waqt **Replace** chuno. Dono Macs par main window title **Rakshak 0.1.5v** aur **Settings** ke end mein **Version 0.1.5v** check karo. Built-in Tailscale controls **Settings → Private network inside Rakshak** mein milenge. **Updates and downloads coming soon** text dikhna chahiye aur us par click karne se koi page nahi khulna chahiye.
 
 ## Setup
 

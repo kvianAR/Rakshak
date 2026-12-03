@@ -272,20 +272,21 @@ Kirigami.ScrollablePage
                 icon.name: 'kde'
             }
         }
-        RowLayout {
+        ColumnLayout {
             visible: Qt.platform.os === "osx"
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Kirigami.Units.largeSpacing
             Layout.bottomMargin: Kirigami.Units.largeSpacing
-            spacing: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
 
             Label {
+                Layout.alignment: Qt.AlignHCenter
                 text: i18nc("@info Application version", "Version %1", Qt.application.version)
             }
 
-            Button {
-                text: i18nc("@action:button", "Download update")
-                onClicked: Qt.openUrlExternally("https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest")
+            Label {
+                Layout.alignment: Qt.AlignHCenter
+                text: i18nc("@info In-app update availability", "Updates and downloads coming soon")
             }
         }
 

@@ -48,6 +48,13 @@ export RAKSHAK_CRAFT_ROOT="$HOME/.local/share/rakshak-craft"
 source "$RAKSHAK_CRAFT_ROOT/craft/craftenv.sh"
 craft --install-deps kde/applications/kdeconnect-kde
 craft --no-cache --options "kde/applications/kdeconnect-kde.srcDir=$RAKSHAK_SOURCE" kde/applications/kdeconnect-kde
+```
+
+With an existing Craft build, rebuild and reinstall the updated source explicitly. Run the package command after a fresh build or a rebuild.
+
+```bash
+# Existing build only
+craft --options "kde/applications/kdeconnect-kde.srcDir=$RAKSHAK_SOURCE" --make --install --qmerge kde/applications/kdeconnect-kde
 craft --options "kde/applications/kdeconnect-kde.srcDir=$RAKSHAK_SOURCE" --package kde/applications/kdeconnect-kde
 ```
 
@@ -59,7 +66,7 @@ Craft stages the app with the upstream packaging name. Use the exporter with tha
   "$RAKSHAK_RELEASE_DIR"
 ```
 
-The exporter ad-hoc signs the app in local staging and writes one versioned `Rakshak-<version>.dmg` to the installer folder. Mount the DMG and copy Rakshak.app into Applications. For subsequent releases, use **Settings → Download update** and select **Replace** when Finder prompts. Open the private GitHub release with an account that has access.
+The exporter ad-hoc signs the app in local staging and writes one versioned `Rakshak-<version>.dmg` to the installer folder. For updates, get the latest DMG from that folder or from the private GitHub release with an account that has access. Quit Rakshak, mount the DMG, drag Rakshak.app into Applications, and select **Replace** when Finder prompts. Settings shows the installed version and marks in-app updates and downloads as coming soon.
 
 - [KDE Craft](https://develop.kde.org/docs/getting-started/building/craft/)
 - [Official KDE Connect protocol and desktop source](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3)
