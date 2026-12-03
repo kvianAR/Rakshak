@@ -1,68 +1,60 @@
-<p align="center">
-  <img src="icons/macos/AppIcon.appiconset/Rakshak-256.png" width="144" height="144" alt="Orange Rakshak app icon">
-</p>
-
-<h1 align="center">Rakshak NST</h1>
+# Rakshak NST
 
 <p align="center">
-  <strong>Connect two Macs across Wi-Fi networks from one app.</strong>
+  <img src="docs/rakshak/images/rakshak-banner.png" alt="Rakshak, with the orange app icon. Clipboard, files and screen sharing between Apple Silicon Macs on macOS 14.4 or later.">
 </p>
 
 <p align="center">
-  <a href="https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest"><strong>Download for Apple Silicon</strong></a>
-  · <a href="docs/rakshak/RELEASE.md">Setup and build</a>
-  · <a href="docs/rakshak/MANUAL-QA.md">Manual QA</a>
+  <a href="https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest"><strong>Download the macOS DMG</strong></a>
+  · <a href="#connect-two-macs">Connect two Macs</a>
+  · <a href="docs/rakshak/MANUAL-QA.md">Manual testing</a>
+  · <a href="docs/rakshak/BUILD-REPORT.md">Build report</a>
 </p>
 
-Rakshak is a macOS fork of KDE Connect with Tailscale built in for Rakshak traffic. Share text and files, sync your system clipboard, and request to view or control a paired Mac with its owner’s permission. Use the same Wi-Fi network or connect through an authorized Tailscale tailnet.
+Rakshak brings KDE Connect and built-in Tailscale together on macOS. Sync plain text, send files, or request to view a paired Mac’s screen over the same Wi-Fi or across separate networks. Use the menu bar to reopen Rakshak while clipboard sync runs in the background.
 
-## Get the app
+## Install or update
 
-Open the [latest release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest) while signed in to GitHub with access to this private repository. Download the DMG for drag-and-drop installation. The build targets **Apple Silicon Macs running macOS 14.4+** and is signed ad hoc. See the release notes for installation and signature details.
+**Rakshak 0.1.5v** supports Apple Silicon Macs running macOS 14.4 or later. Sign in to GitHub with access to this private repository to download `Rakshak-0.1.5.dmg`. The build is signed ad hoc and macOS may require approval in **Privacy & Security**. [GitHub Releases](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest) · [Install guide](docs/rakshak/RELEASE.md)
 
-1. Quit KDE Connect or any older Rakshak instance. The apps share a device profile and services.
-2. Mount the DMG and drag **Rakshak.app** into **Applications**. Select **Replace** if updating an existing copy.
-3. Open **Rakshak** and choose **Open Rakshak** from its menu bar icon.
+1. Quit the original KDE Connect or choose **Quit** from the Rakshak menu bar icon. They share a device profile and services.
+2. Open the DMG and drag **Rakshak.app** into **Applications**. For an update, choose **Replace** to keep a single installed copy.
+3. Launch Rakshak from Applications, then choose **Open Rakshak** from its menu bar icon to open the main window. At the bottom of **Settings**, check **Version 0.1.5v**.
 
-**Settings** shows the installed version and the status of in-app updates. For now, use the DMG from GitHub Releases to update the same app in Applications.
+The welcome screen uses the orange Rakshak logo. The old store shortcuts and About rows were removed. Settings shows **Updates and downloads coming soon** as plain text. Get updates from GitHub Releases or from the shared `REA 1.2/rakshak-release` folder on the development Mac.
 
-## Pair two Macs on different Wi-Fi networks
+## Connect two Macs
 
-1. On both Macs, open **Settings → Private network inside Rakshak** and click **Connect private network**.
-2. Click **Sign in to Tailscale**. On first setup, approve both Macs in the browser under the same tailnet. Back in Rakshak, wait for **Connected**.
-3. Under **Private network device**, select the other Mac and click **Discover selected device**.
-4. Open **Devices**, choose the other Mac, and compare the pairing verification shown on both devices before accepting.
-5. Copy a short line on one Mac and paste it into TextEdit on the other with **⌘V**. For a deliberate private-route test, select **Private network** in **Settings → Connection → Network mode** on both Macs.
+![Clipboard flow illustration. Mac A copies text, Rakshak sends it over the shared Tailscale tailnet to Mac B on another Wi-Fi, and the user pastes it there. Clipboard sync works in both directions.](docs/rakshak/images/clipboard-flow.png)
 
-Rakshak manages the Mac connection in the app. With **Auto**, an available LAN connection can take priority. For same-Wi-Fi pairing, use **Devices → Refresh**.
+### On different Wi-Fi networks
 
-## What works with each peer
+1. On both Macs, open **Settings → Private network inside Rakshak** and choose **Connect private network**.
+2. Choose **Sign in to Tailscale** and approve both Macs in the same tailnet. Return to Rakshak and wait for **Connected** on both.
+3. On Mac A, choose Mac B under **Private network device**, then click **Discover selected device**. Open **Devices** and compare the pairing verification on both Macs before accepting.
+4. With clipboard sync enabled on both Macs, copy a line with **⌘C** on Mac A and paste it with **⌘V** in TextEdit on Mac B. Try a fresh line in the other direction.
 
-| Feature | Two Rakshak Macs | Rakshak and stock KDE Connect on Android |
-|---|---|---|
-| Pairing, text and files | LAN or built-in private network | LAN, or private network with Android’s own Tailscale client |
-| System clipboard | Bidirectional text with independent incoming and outgoing settings | Depends on Android and the installed app version. Try **Send Clipboard** where Android restricts background clipboard access |
-| Remote keyboard and mouse | Independent receiving permissions and macOS Accessibility approval | Stock remote-input features where supported by the phone app |
-| Screen sharing | Either Mac can request to view the other. The sharing Mac selects the display and approves each session | Available between Rakshak Macs |
+To check the private route explicitly, choose **Private network** under **Settings → Connection → Network mode** on both Macs. **Auto** can prefer a working LAN connection. On the same Wi-Fi, use **Devices → Refresh** to discover the other Mac.
 
-For a phone on mobile data, join the same tailnet with the official Tailscale Android app. In KDE Connect, add the Rakshak Mac’s private IPv4 manually if your version offers that option. Complete KDE Connect pairing separately.
+### Keep clipboard sync running
 
-## Permissions and data
+Close the main window with the red **×** and leave Rakshak in the menu bar. Both Macs need to stay awake and paired with an active connection. Enable global **Clipboard synchronization** and allow incoming and automatic outgoing sync for the paired device. Reopen the window with **Open Rakshak**. Use **Quit** from the menu bar to stop the background service and sync.
 
-- Private networking carries Rakshak traffic. Each Mac joins as its own Tailscale node and still requires KDE Connect pairing.
-- Keyboard and mouse access can be granted independently by the receiving Mac. An active session can be stopped from the device menu.
-- Screen sharing starts in view-only mode and requires local approval and Screen Recording permission. The viewer can show remote controls subject to the separate input grants.
-- Clipboard preferences are available globally and per device. Pasteboard protection depends on the markers supplied by the originating app.
+## Features by device
 
-## Verification
+| Feature | Two Rakshak Macs | Rakshak with stock KDE Connect on Android |
+| --- | --- | --- |
+| Pairing and file transfer | Same Wi-Fi or built-in Tailscale | Same Wi-Fi or the Android Tailscale app on the same tailnet |
+| Clipboard | Automatic bidirectional plain-text sync with per-device controls | Android may restrict background clipboard reads. Use **Send Clipboard** for phone-to-Mac when required |
+| Remote input | Receiving Mac can grant keyboard and mouse independently. macOS Accessibility approval is required | Stock remote-input actions where supported |
+| Screen sharing | The Mac sharing its screen approves each request and grants macOS Screen Recording permission. Viewing starts in view-only mode | Rakshak screen sharing requires Rakshak on both Macs |
 
-ARM64 compilation and packaging, the bundled Go helper’s `go vet`, app signature verification, and DMG integrity checks passed. Two-Mac testing on different Wi-Fi networks, stock Android interoperability, permission revocation, and performance measurements are scheduled in the manual checklist.
+For Android over mobile data, join the same tailnet in the phone’s Tailscale app. Add the Rakshak Mac’s private IPv4 in KDE Connect if your Android build offers a manual IP field, then complete device pairing. The embedded Tailscale node on the Mac carries Rakshak traffic only. [Network and permissions guide](docs/rakshak/RELEASE.md)
 
-- [Build report and verification status](docs/rakshak/BUILD-REPORT.md)
-- [Manual test matrix](docs/rakshak/MANUAL-QA.md)
-- [Architecture](docs/rakshak/ARCHITECTURE.md)
-- [REA baseline and development phases](docs/rakshak/BASELINE.md)
+## Release verification
+
+The Apple Silicon build, packaged version, app signature, DMG integrity and GitHub asset checksum were verified. The manual checklist covers window-close versus Quit behavior, clipboard in both directions, Android interoperability, permissions and two-Mac tests across separate Wi-Fi networks. The checklist records those runs when they are completed. [Build report](docs/rakshak/BUILD-REPORT.md) · [Manual testing](docs/rakshak/MANUAL-QA.md)
 
 ## Source and credits
 
-Rakshak extends the [KDE Connect desktop source at v26.08.3](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3), with existing KDE licensing and notices preserved. The macOS helper uses the [official Tailscale Go SDK](https://pkg.go.dev/tailscale.com/tsnet). The orange app icon derives from the Newton School of Technology mark. Rakshak is an independent project. [Branding and attribution](docs/rakshak/branding.md) · [Licenses](LICENSES) · [Helper third-party notices](tailnet/THIRD-PARTY-LICENSES.txt)
+Rakshak is an independent fork of KDE Connect based on `v26.08.3`. The macOS network helper uses the official Tailscale Go SDK. The orange Rakshak icon derives from the Newton School of Technology mark. [Architecture](docs/rakshak/ARCHITECTURE.md) · [REA baseline](docs/rakshak/BASELINE.md) · [Upstream KDE source](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3) · [Tailscale SDK](https://pkg.go.dev/tailscale.com/tsnet) · [Branding and attribution](docs/rakshak/branding.md) · [Licenses](LICENSES) · [Helper third-party notices](tailnet/THIRD-PARTY-LICENSES.txt)

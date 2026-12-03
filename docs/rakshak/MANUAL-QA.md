@@ -1,14 +1,18 @@
 # Rakshak 0.1.5v with built-in Tailscale · Manual testing
 
-**Sab rows pending hain.** Build compilation aur package signature checks alag hain. Is sheet mein device, OS version, KDE Connect version, network mode, expected result, actual result aur Pass/Fail record karo. Clipboard, keystrokes, private keys ya screen contents logs mein paste mat karo. Dummy text aur non-sensitive test windows use karo.
+**Manual runs pending hain.** Har run ke liye Mac ya phone model, OS, Rakshak ya KDE Connect version, network mode, expected result, actual result aur Pass/Fail record karo. Dummy text aur test windows use karo. [Verified build checks](BUILD-REPORT.md)
 
 ## Install and identify the updated build
 
-Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.5/Rakshak-0.1.5.dmg) use karo. Mac A se Mac B par DMG transfer karke mounted image se **Rakshak.app** ko **Applications** mein copy karo. Existing copy update karte waqt **Replace** chuno. Dono Macs par main window title **Rakshak 0.1.5v** aur **Settings** ke end mein **Version 0.1.5v** check karo. Built-in Tailscale controls **Settings → Private network inside Rakshak** mein milenge. **Updates and downloads coming soon** text dikhna chahiye aur us par click karne se koi page nahi khulna chahiye.
+1. Dono Apple Silicon Macs par menu bar se purana Rakshak **Quit** karo. DMG kholo, **Rakshak.app** ko **Applications** mein drag karo aur existing app ke liye **Replace** chuno. Local copy `REA 1.2/rakshak-release` mein milegi. [Rakshak 0.1.5 DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.5/Rakshak-0.1.5.dmg)
+2. Applications se app launch karo. Menu bar se **Open Rakshak** chuno aur main title mein **Rakshak 0.1.5v** verify karo.
+3. Welcome screen par orange Rakshak logo verify karo. Store cards aur unke arrows absent hone chahiye. **Settings** mein dono About options absent hone chahiye.
+4. Settings ke end mein **Version 0.1.5v** aur **Updates and downloads coming soon** dekho. Text par click karne se download ya browser nahi khulna chahiye.
+5. Agar existing paired install replace ki thi, **Devices** mein purani pairing check karo. Private sign-in aur saved manual peers ko verify karo jahan pehle se configured hon.
 
 ## Setup
 
-1. **Mac A** aur **Mac B** par original KDE Connect quit karo, phir dono par same Rakshak build open karo. Phone par official KDE Connect use karo. App icon Finder, Dock aur menu bar mein verify karo. Light/Dark Mode aur app version bhi check karo. Welcome screen par orange Rakshak logo dekho. Store cards aur Settings ke dono About rows gayab hone chahiye.
+1. **Mac A** aur **Mac B** par original KDE Connect quit karo, phir dono par same Rakshak build open karo. Phone par official KDE Connect use karo. App icon Finder, Dock aur menu bar mein verify karo. Light aur Dark Mode dono check karo.
 2. Pehle same Wi-Fi par pair karo. Dono devices par displayed pairing verification match honi chahiye. Reject, accept, unpair aur pair again bhi verify karo.
 3. **Mac A** par **Settings → Private network inside Rakshak → Connect private network** dabao. **Sign in to Tailscale** se browser approval complete karo. Rakshak mein wapas aakar **Connected** aur Mac A ka private IP dekho.
 4. **Mac B** par wahi steps karo aur browser mein **same tailnet** join karo. Organization approval lage toh dono nodes approve hone ke baad aage badho.
@@ -42,9 +46,17 @@ Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/R
 - **Sign out of Tailscale** dabao aur verify karo ki next connect par browser sign-in phir maanga jaata hai. Invalid ya expired browser approval par Rakshak connected nahi dikhna chahiye.
 - Transfer ordinary files and text both ways over the embedded path, then try clipboard, remote input and screen sharing. Disconnect and repeat on LAN to check the original path.
 
+## Background clipboard and Quit
+
+1. Dono Macs paired, awake aur connected rakho. **Clipboard synchronization** on rakho. Per-device clipboard settings mein incoming aur automatic outgoing sync allow karo.
+2. Dono Macs par Rakshak ki main window red **×** se close karo. Menu bar icon dono par visible rehna chahiye.
+3. Mac A ke TextEdit mein `A to B window closed` copy karo. Mac B ke TextEdit mein **⌘V** se wahi line paste honi chahiye. `B to A window closed` se reverse direction check karo. Rakshak ke andar **Send Clipboard** dabane ki zarurat nahi honi chahiye.
+4. Mac B par menu bar se **Open Rakshak** chuno aur window dobara khulna verify karo. Phir Mac B ke Rakshak menu se **Quit** chuno. Mac A par naya text copy karo aur check karo ki Mac B ka clipboard usse update nahi hota. Naya text use karo taaki purani clipboard entry ko sync na samjho.
+5. Mac B par Rakshak phir launch karo. Peer connect hone ke baad ek aur fresh line copy karke sync resume hona verify karo. Same Wi-Fi aur alag Wi-Fi runs ke results alag record karo.
+
 ## Clipboard
 
-- Run text in both directions between the Macs, then each Mac to and from the official phone. Paste in TextEdit using **Cmd+V** with Rakshak's main window closed. On Android try both normal copy and **Send Clipboard**. Record which method the particular phone supported.
+- Run text in both directions between each Mac and the official phone app. On Android try both normal copy and **Send Clipboard**. Record which method the particular phone supported.
 - Copy one string on A and paste on B and phone. Repeat on LAN and Private.
 - Try Unicode, Hindi, emoji, multiline text, URL, code indentation, leading/trailing whitespace, repeated text, and a payload above the 1 MiB text limit. Copy different text simultaneously on A and B and watch for loops or repeated overwrites.
 - Turn off global sync, then test the two directional toggles individually and automatic outgoing versus manual send. Repeat after unpair and interrupt/reconnect. With a test vault or dummy data, confirm concealed pasteboard content is not transmitted.
@@ -66,7 +78,7 @@ Dono Macs par [built-in Tailscale wala Rakshak DMG](https://github.com/kvianAR/R
 
 ## Regression, logs and performance
 
-- Verify name and pairing migration, notifications, battery status, connection status, file/text share, supported plugin actions, background operation when the window closes, visible menu controls, Launch at Login, and complete communication shutdown on Quit.
+- Verify name and pairing migration, notifications, battery status, connection status, file/text share, supported plugin actions, visible menu controls and Launch at Login.
 - Check that failed/malformed packets in the existing upstream tests are rejected. Verify stale or revoked devices cannot perform sensitive actions. Use dummy text and inspect logs for clipboard content, key content, or screen data.
 - Optional CLI suite you can run after the Craft build. From the build directory shown by Craft, run `ctest --output-on-failure` and record the results. Some upstream cases expect a usable Qt and D-Bus environment.
 - Measure app launch time, idle CPU, and memory in Activity Monitor or with `ps -o pid,%cpu,rss,etime -p PID`. Capture a one-minute idle sample with LAN only, then with the built-in private network active. Include the `rakshak-tailnet` helper in the private-network run.

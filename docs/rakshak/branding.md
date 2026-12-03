@@ -5,4 +5,4 @@ The application icon uses the standalone mark from the Newton School of Technolo
 - [School homepage](https://www.newtonschool.co/newton-school-of-technology-nst/home)
 - [Header reference](https://d3dyfaf3iutrxo.cloudfront.net/general/upload/f966abf737734a13852e407e3faeb421.avif)
 
-The macOS bundle uses version `0.1.1` for machine-readable metadata and `0.1.1v` as the display version. The original bundle identifier and configuration directory allow an existing installation identity to be reused. Run one of the two apps at a time because both use the same device identity, discovery ports, and KDE Connect session services.
+The macOS bundle uses the numeric value from [RAKSHAK_VERSION.txt](../../RAKSHAK_VERSION.txt) for machine-readable metadata and appends `v` to the display version. The original bundle identifier and configuration directory allow an existing installation identity to be reused. Run one of the two apps at a time because both use the same device identity, discovery ports, and KDE Connect session services.
