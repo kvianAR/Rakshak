@@ -4,7 +4,7 @@
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
-    printf 'Usage: %s <crafted KDE Connect.app> <new release directory>\n' "$0" >&2
+    printf 'Usage: %s <crafted KDE Connect.app> <DMG output directory>\n' "$0" >&2
     exit 2
 fi
 
@@ -13,16 +13,16 @@ release_dir="$2"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 expected_version="$(cat "$script_dir/../RAKSHAK_VERSION.txt")"
 
-if [[ ! -d "$source_bundle" || -e "$release_dir" ]]; then
-    printf 'Provide a packaged app and a new destination.\n' >&2
+if [[ ! -d "$source_bundle" ]]; then
+    printf 'Provide a packaged app.\n' >&2
     exit 2
 fi
 
-mkdir -p "$(dirname "$release_dir")"
+mkdir -p "$release_dir"
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/rakshak-release.XXXXXX")"
 trap 'rm -rf "$work_dir"' EXIT
-mkdir "$work_dir/release" "$work_dir/disk"
-app="$work_dir/release/Rakshak.app"
+mkdir "$work_dir/disk"
+app="$work_dir/disk/Rakshak.app"
 
 ditto --norsrc --noextattr "$source_bundle" "$app"
 plist="$app/Contents/Info.plist"
@@ -41,14 +41,19 @@ xattr -cr "$app"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 
-ditto --norsrc "$app" "$work_dir/disk/Rakshak.app"
-ln -s /Applications "$work_dir/disk/Applications"
-hdiutil create -quiet -volname "Rakshak $display_version" -srcfolder "$work_dir/disk" -format UDZO "$work_dir/release/Rakshak-$version.dmg"
+dmg_name="Rakshak-$version.dmg"
+destination="$release_dir/$dmg_name"
+if [[ -e "$destination" ]]; then
+    printf 'An installer for Rakshak %s already exists in this folder.\n' "$display_version" >&2
+    exit 2
+fi
 
-(
-    cd "$work_dir/release"
-    shasum -a 256 "Rakshak-$version.dmg" > SHA256SUMS
-)
-mv "$work_dir/release" "$release_dir"
-codesign --verify --deep --strict "$release_dir/Rakshak.app"
-printf '%s\n' "$release_dir/Rakshak.app" "$release_dir/Rakshak-$version.dmg"
+ln -s /Applications "$work_dir/disk/Applications"
+hdiutil create -quiet -volname "Rakshak $display_version" -srcfolder "$work_dir/disk" -format UDZO "$work_dir/$dmg_name"
+hdiutil verify "$work_dir/$dmg_name" >/dev/null
+mv -n "$work_dir/$dmg_name" "$destination"
+if [[ -e "$work_dir/$dmg_name" ]]; then
+    printf 'The destination installer already exists.\n' >&2
+    exit 2
+fi
+printf '%s\n' "$destination"

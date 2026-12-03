@@ -272,9 +272,21 @@ Kirigami.ScrollablePage
                 icon.name: 'kde'
             }
         }
-        FormCard.FormSectionText {
+        RowLayout {
             visible: Qt.platform.os === "osx"
-            text: i18nc("@info Application version", "Version %1", Qt.application.version)
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.largeSpacing
+
+            Label {
+                text: i18nc("@info Application version", "Version %1", Qt.application.version)
+            }
+
+            Button {
+                text: i18nc("@action:button", "Download update")
+                onClicked: Qt.openUrlExternally("https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest")
+            }
         }
 
     }

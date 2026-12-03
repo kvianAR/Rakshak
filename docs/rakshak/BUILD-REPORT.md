@@ -1,6 +1,6 @@
 # Rakshak 0.1.5v build report
 
-The release uses the KDE Connect `v26.08.3` source checkpoint (`69ecd8e5cb07b37d49d696419049f3962d918057`) and includes built-in private networking from `d69c4b9`. KDE Connect’s original protocol, pairing, certificates, UI components, and plugin architecture form the base. The installed Intel KDE Connect reference was inspected with REA. The release binaries target Apple Silicon. Version 0.1.5v uses Rakshak branding in the macOS interface, removes the store shortcuts and About rows, and shows the version as text in Settings and the window title. [Source and REA baseline](BASELINE.md)
+The release uses the KDE Connect `v26.08.3` source checkpoint (`69ecd8e5cb07b37d49d696419049f3962d918057`) and includes built-in private networking from `d69c4b9`. KDE Connect’s original protocol, pairing, certificates, UI components, and plugin architecture form the base. The installed Intel KDE Connect reference was inspected with REA. The release binaries target Apple Silicon. Version 0.1.5v uses Rakshak branding in the macOS interface, removes the store shortcuts and About rows, and shows the version as text in Settings and the window title, and links to the latest private release from Settings. [Source and REA baseline](BASELINE.md)
 
 ## Release checks
 
@@ -12,7 +12,7 @@ The release uses the KDE Connect `v26.08.3` source checkpoint (`69ecd8e5cb07b37d
 | Bundle and image | Strict ad-hoc signing checks passed on the standalone app and the app inside the DMG. The DMG passed `hdiutil verify`. |
 | Runtime QA | User-run app launch, two-Mac tests, Android mobile-data compatibility, permission checks, and performance measurements are pending. |
 
-Both downloads contain the same Rakshak release with the embedded network helper. The app ZIP preserves the macOS bundle. The DMG contains the app and an Applications link. SHA-256 checksums accompany both assets. Developer ID signing, Apple notarization, and Intel packaging are outside the scope of this build. [Download release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.5)
+The DMG contains Rakshak.app with the embedded network helper and an Applications shortcut. Its SHA-256 checksum is in the GitHub release notes. Developer ID signing, Apple notarization, and Intel packaging are outside the scope of this build. [Download release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.5)
 
 ## Scope and remaining verification
 

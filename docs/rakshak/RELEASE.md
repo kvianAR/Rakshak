@@ -43,7 +43,7 @@ Use a native ARM64 KDE Craft prefix with the KDE Connect blueprint, macOS SDK an
 
 ```bash
 export RAKSHAK_SOURCE="$PWD"
-export RAKSHAK_RELEASE_DIR="$HOME/.local/share/rakshak-release/$(cat RAKSHAK_VERSION.txt)"
+export RAKSHAK_RELEASE_DIR="$RAKSHAK_SOURCE/../rakshak-release"
 export RAKSHAK_CRAFT_ROOT="$HOME/.local/share/rakshak-craft"
 source "$RAKSHAK_CRAFT_ROOT/craft/craftenv.sh"
 craft --install-deps kde/applications/kdeconnect-kde
@@ -51,7 +51,7 @@ craft --no-cache --options "kde/applications/kdeconnect-kde.srcDir=$RAKSHAK_SOUR
 craft --options "kde/applications/kdeconnect-kde.srcDir=$RAKSHAK_SOURCE" --package kde/applications/kdeconnect-kde
 ```
 
-Craft stages the app with the upstream packaging name. Use the exporter with that staged app and a new output directory.
+Craft stages the app with the upstream packaging name. Use the exporter with that staged app and the shared installer folder.
 
 ```bash
 "$RAKSHAK_SOURCE/scripts/export-macos-release.sh" \
@@ -59,7 +59,7 @@ Craft stages the app with the upstream packaging name. Use the exporter with tha
   "$RAKSHAK_RELEASE_DIR"
 ```
 
-Use a local destination for the unpacked app because a File Provider folder can add Finder metadata rejected by strict signature verification. The installer image carries its own signed app bundle. The exporter copies the completed bundle to `Rakshak.app`, ad-hoc signs it, and generates `Rakshak-<version>.dmg`. The release uses an ARM64 Craft dependency set with a macOS 14.4 minimum.
+The exporter ad-hoc signs the app in local staging and writes one versioned `Rakshak-<version>.dmg` to the installer folder. Mount the DMG and copy Rakshak.app into Applications. For subsequent releases, use **Settings → Download update** and select **Replace** when Finder prompts. Open the private GitHub release with an account that has access.
 
 - [KDE Craft](https://develop.kde.org/docs/getting-started/building/craft/)
 - [Official KDE Connect protocol and desktop source](https://github.com/KDE/kdeconnect-kde/tree/v26.08.3)
@@ -71,7 +71,7 @@ Use a local destination for the unpacked app because a File Provider folder can 
 1. Increment [RAKSHAK_VERSION.txt](../../RAKSHAK_VERSION.txt) before building a new app release. The next patch after `0.1.5` is `0.1.6`. For a minor or major release, follow SemVer.
 2. Rebuild and export the app. The bundle and build fields use the numeric version. The visible product version appends `v`, so `0.1.6` appears as `0.1.6v`. The running version is shown in the main window title and at the bottom of Settings. The exporter checks the built version and names the DMG from it.
 3. Verify the bundle signature, image, and SHA-256 checksums. Update the build report and QA results for that release.
-4. Publish a new GitHub release under its matching tag, such as `v0.1.6`, with versioned DMG and app ZIP assets, checksums, and release notes. Keep the prior release available.
+4. Publish a new GitHub release under its matching tag, such as `v0.1.6`, with a versioned DMG and its checksum in the release notes. Keep the prior release available.
 
 Documentation-only changes can go to `main` between app releases.
 
