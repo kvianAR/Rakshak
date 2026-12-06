@@ -1,13 +1,13 @@
-# Rakshak 0.1.5v with built-in Tailscale · Manual testing
+# Rakshak 0.1.6v with built-in Tailscale · Manual testing
 
 **Manual runs pending hain.** Har run ke liye Mac ya phone model, OS, Rakshak ya KDE Connect version, network mode, expected result, actual result aur Pass/Fail record karo. Dummy text aur test windows use karo. [Verified build checks](BUILD-REPORT.md)
 
 ## Install and identify the updated build
 
-1. Dono Apple Silicon Macs par menu bar se purana Rakshak **Quit** karo. DMG kholo, **Rakshak.app** ko **Applications** mein drag karo aur existing app ke liye **Replace** chuno. Local copy `REA 1.2/rakshak-release` mein milegi. [Rakshak 0.1.5 DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.5/Rakshak-0.1.5.dmg)
-2. Applications se app launch karo. Menu bar se **Open Rakshak** chuno aur main title mein **Rakshak 0.1.5v** verify karo.
+1. Dono Apple Silicon Macs par menu bar se purana Rakshak **Quit** karo. DMG kholo, **Rakshak.app** ko **Applications** mein drag karo aur existing app ke liye **Replace** chuno. Local copy `REA 1.2/rakshak-release` mein milegi. [Rakshak 0.1.6 DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.6/Rakshak-0.1.6.dmg)
+2. Applications se app launch karo. Menu bar se **Open Rakshak** chuno aur main title mein **Rakshak 0.1.6v** verify karo.
 3. Welcome screen par orange Rakshak logo verify karo. Store cards aur unke arrows absent hone chahiye. **Settings** mein dono About options absent hone chahiye.
-4. Settings ke end mein **Version 0.1.5v** aur **Updates and downloads coming soon** dekho. Text par click karne se download ya browser nahi khulna chahiye.
+4. Settings ke end mein **Version 0.1.6v** aur **Updates and downloads coming soon** dekho. Text par click karne se download ya browser nahi khulna chahiye.
 5. Agar existing paired install replace ki thi, **Devices** mein purani pairing check karo. Private sign-in aur saved manual peers ko verify karo jahan pehle se configured hon.
 
 ## Setup

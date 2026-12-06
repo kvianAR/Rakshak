@@ -25,6 +25,21 @@ mkdir "$work_dir/disk"
 app="$work_dir/disk/Rakshak.app"
 
 ditto --norsrc --noextattr "$source_bundle" "$app"
+
+# Refuse to ship local development files or device state accidentally staged with the app.
+unexpected_file="$(find "$app" \( \
+    -name '.git' -o -name '.vscode' -o -name '.idea' -o -name '*.dSYM' \
+    -o -name 'CMakeCache.txt' -o -name 'compile_commands.json' \
+    -o -name '*.cpp' -o -name '*.mm' -o -name '*.go' -o -name '*.o' -o -name '*.a' \
+    -o -name '.env' -o -name '.env.*' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' \
+    -o -name 'privateKey.pem' -o -name 'tailscaled.state' -o -name 'server-state.conf' \
+    -o \( -type d -name 'rakshak-tailnet' \) \
+    \) -print -quit)"
+if [[ -n "$unexpected_file" ]]; then
+    printf 'Release contains a development file or device state: %s\n' "${unexpected_file#"$app/"}" >&2
+    exit 1
+fi
+
 plist="$app/Contents/Info.plist"
 bundle_name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$plist")"
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"

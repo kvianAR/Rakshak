@@ -15,11 +15,11 @@ Rakshak brings KDE Connect and built-in Tailscale together on macOS. Sync plain 
 
 ## Install or update
 
-**Rakshak 0.1.5v** supports Apple Silicon Macs running macOS 14.4 or later. Sign in to GitHub with access to this private repository to download `Rakshak-0.1.5.dmg`. The build is signed ad hoc and macOS may require approval in **Privacy & Security**. [GitHub Releases](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest) · [Install guide](docs/rakshak/RELEASE.md)
+**Rakshak 0.1.6v** supports Apple Silicon Macs running macOS 14.4 or later. Sign in to GitHub with access to this private repository to download `Rakshak-0.1.6.dmg`. The build is signed ad hoc and macOS may require approval in **Privacy & Security**. [GitHub Releases](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/latest) · [Install guide](docs/rakshak/RELEASE.md)
 
 1. Quit the original KDE Connect or choose **Quit** from the Rakshak menu bar icon. They share a device profile and services.
 2. Open the DMG and drag **Rakshak.app** into **Applications**. For an update, choose **Replace** to keep a single installed copy.
-3. Launch Rakshak from Applications, then choose **Open Rakshak** from its menu bar icon to open the main window. At the bottom of **Settings**, check **Version 0.1.5v**.
+3. Launch Rakshak from Applications, then choose **Open Rakshak** from its menu bar icon to open the main window. At the bottom of **Settings**, check **Version 0.1.6v**.
 
 The welcome screen uses the orange Rakshak logo. The old store shortcuts and About rows were removed. Settings shows **Updates and downloads coming soon** as plain text. Get updates from GitHub Releases or from the shared `REA 1.2/rakshak-release` folder on the development Mac.
 

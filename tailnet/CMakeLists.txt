@@ -13,9 +13,12 @@ endif()
 add_custom_command(
     OUTPUT "${RAKSHAK_TAILNET_BINARY}"
     COMMAND "${CMAKE_COMMAND}" -E env GOOS=darwin GOARCH=${RAKSHAK_TAILNET_ARCH}
-        "${RAKSHAK_GO_EXECUTABLE}" build -mod=readonly -trimpath -o "${RAKSHAK_TAILNET_BINARY}" .
-    DEPENDS main.go go.mod go.sum
+        "${RAKSHAK_GO_EXECUTABLE}" build -mod=readonly -trimpath
+        "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>:-ldflags=-s -w>"
+        -o "${RAKSHAK_TAILNET_BINARY}" .
+    DEPENDS CMakeLists.txt main.go go.mod go.sum
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    COMMAND_EXPAND_LISTS
     VERBATIM
 )
 add_custom_target(rakshak-tailnet-helper ALL DEPENDS "${RAKSHAK_TAILNET_BINARY}")
