@@ -1,4 +1,4 @@
-# Rakshak NST
+# Rakshak 
 
 <p align="center">
   <img src="docs/rakshak/images/rakshak-banner.png" alt="Rakshak, with the orange app icon. Clipboard, files and screen sharing between Apple Silicon Macs on macOS 14.4 or later.">
