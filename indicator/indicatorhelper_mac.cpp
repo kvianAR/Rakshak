@@ -14,7 +14,7 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QStandardPaths>
-#include <QThread>
+#include <algorithm>
 
 #include "serviceregister_mac.h"
 #include <dbushelper.h>
@@ -23,15 +23,55 @@
 IndicatorHelper::IndicatorHelper()
 {
     registerServices();
+    m_restartTimer.setSingleShot(true);
+    QObject::connect(&m_restartTimer, &QTimer::timeout, &kdeconnectd, [this] {
+        if (!m_shuttingDown && kdeconnectd.state() == QProcess::NotRunning) {
+            kdeconnectd.start();
+        }
+    });
+    QObject::connect(&kdeconnectd, &QProcess::started, &m_restartTimer, [this] {
+        m_daemonUptime.start();
+    });
+    QObject::connect(&kdeconnectd, &QProcess::finished, &m_restartTimer, [this] {
+        scheduleDaemonRestart();
+    });
+    QObject::connect(&kdeconnectd, &QProcess::errorOccurred, &m_restartTimer, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            scheduleDaemonRestart();
+        }
+    });
+}
+
+void IndicatorHelper::scheduleDaemonRestart()
+{
+    if (m_shuttingDown || m_restartTimer.isActive()) {
+        return;
+    }
+    if (m_daemonUptime.isValid() && m_daemonUptime.elapsed() >= 30'000) {
+        m_restartDelay = 1000;
+    }
+    m_daemonUptime.invalidate();
+    m_restartTimer.start(m_restartDelay);
+    m_restartDelay = std::min(m_restartDelay * 2, 30'000);
 }
 
 IndicatorHelper::~IndicatorHelper()
 {
+    stopDaemon();
+}
+
+void IndicatorHelper::stopDaemon()
+{
+    m_shuttingDown = true;
+    m_restartTimer.stop();
     if (kdeconnectd.state() != QProcess::NotRunning) {
-        kdeconnectd.terminate();
-        if (!kdeconnectd.waitForFinished(2000)) {
-            kdeconnectd.kill();
-            kdeconnectd.waitForFinished(2000);
+        kdeconnectd.closeWriteChannel();
+        if (!kdeconnectd.waitForFinished(3000)) {
+            kdeconnectd.terminate();
+            if (!kdeconnectd.waitForFinished(1000)) {
+                kdeconnectd.kill();
+                kdeconnectd.waitForFinished(1000);
+            }
         }
     }
 }
@@ -66,18 +106,15 @@ int IndicatorHelper::startDaemon()
         return -10;
     }
     kdeconnectd.setProgram(daemonPath);
+    kdeconnectd.setArguments({QStringLiteral("--managed-background")});
     kdeconnectd.setProcessChannelMode(QProcess::ForwardedChannels);
     kdeconnectd.start();
-    if (!kdeconnectd.waitForStarted(2000)) {
-        QMessageBox::critical(nullptr, i18n("Rakshak"), i18n("Could not start the Rakshak communication service."));
-        return -11;
-    }
     return 0;
 }
 
-void IndicatorHelper::systrayIconHook(KStatusNotifierItem &systray)
+void IndicatorHelper::systrayIconHook(QSystemTrayIcon &systray)
 {
     QIcon icon(QStringLiteral(":/rakshak/RakshakTemplate.png"));
     icon.setIsMask(true); // Make icon adapt to menu bar color
-    systray.setIconByPixmap(icon);
+    systray.setIcon(icon);
 }

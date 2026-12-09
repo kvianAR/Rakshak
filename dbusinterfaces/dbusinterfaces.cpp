@@ -5,6 +5,9 @@
  */
 
 #include "dbusinterfaces.h"
+#include "rakshakbackgrounddbus.h"
+
+#include <QDBusInterface>
 
 QString DaemonDbusInterface::activatedService()
 {
@@ -22,6 +25,48 @@ DaemonDbusInterface::DaemonDbusInterface(QObject *parent)
     : OrgKdeKdeconnectDaemonInterface(DaemonDbusInterface::activatedService(), QStringLiteral("/modules/kdeconnect"), QDBusConnection::sessionBus(), parent)
 {
     connect(this, &OrgKdeKdeconnectDaemonInterface::customDevicesChanged, this, &DaemonDbusInterface::customDevicesChangedProxy);
+}
+
+bool DaemonDbusInterface::rakshakMenuBarIconVisible() const
+{
+    const QDBusInterface background(RakshakBackgroundDBus::service, RakshakBackgroundDBus::path, RakshakBackgroundDBus::interface);
+    const auto visible = background.property("menuBarIconVisible");
+    return !visible.isValid() || visible.toBool();
+}
+
+void DaemonDbusInterface::setRakshakMenuBarIconVisible(bool visible)
+{
+    auto message = QDBusMessage::createMethodCall(RakshakBackgroundDBus::service,
+                                                  RakshakBackgroundDBus::path,
+                                                  RakshakBackgroundDBus::interface,
+                                                  QStringLiteral("setMenuBarIconVisible"));
+    message << visible;
+    QDBusConnection::sessionBus().asyncCall(message);
+}
+
+QString DaemonDbusInterface::rakshakRecoveryStatus() const
+{
+    const QDBusInterface background(RakshakBackgroundDBus::service, RakshakBackgroundDBus::path, RakshakBackgroundDBus::interface);
+    return background.property("recoveryStatus").toString();
+}
+
+QDBusPendingReply<QString> DaemonDbusInterface::setRakshakRecoveryEnabled(bool enabled)
+{
+    auto message = QDBusMessage::createMethodCall(RakshakBackgroundDBus::service,
+                                                 RakshakBackgroundDBus::path,
+                                                 RakshakBackgroundDBus::interface,
+                                                 QStringLiteral("setRecoveryEnabled"));
+    message << enabled;
+    return QDBusConnection::sessionBus().asyncCall(message);
+}
+
+void DaemonDbusInterface::stopRakshak()
+{
+    const auto message = QDBusMessage::createMethodCall(RakshakBackgroundDBus::service,
+                                                        RakshakBackgroundDBus::path,
+                                                        RakshakBackgroundDBus::interface,
+                                                        QStringLiteral("stop"));
+    QDBusConnection::sessionBus().asyncCall(message);
 }
 
 DeviceDbusInterface::DeviceDbusInterface(const QString &id, QObject *parent)

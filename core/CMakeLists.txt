@@ -62,7 +62,14 @@ PRIVATE
 )
 
 if(APPLE)
-    target_sources(kdeconnectcore PRIVATE macoskeychain.cpp)
+    target_sources(kdeconnectcore PRIVATE
+        macoskeychain.cpp
+        rakshakrelay.cpp
+        rakshakrelayqueue.cpp
+        ../plugins/clipboard/clipboardlistener.cpp
+        ../plugins/clipboard/macosclipboard.mm
+    )
+    target_link_libraries(kdeconnectcore PRIVATE Qt::Widgets KF6::GuiAddons "-framework AppKit" "-framework CoreServices")
     target_link_libraries(kdeconnectcore PRIVATE "-framework Security" "-framework CoreFoundation")
 endif()
 

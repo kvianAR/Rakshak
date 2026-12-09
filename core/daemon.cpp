@@ -18,6 +18,9 @@
 #include "kdeconnectconfig.h"
 #include "networkpacket.h"
 #include "notificationserverinfo.h"
+#ifdef Q_OS_MAC
+#include "rakshakrelay.h"
+#endif
 
 #ifdef KDECONNECT_BLUETOOTH
 #include "backends/bluetooth/bluetoothlinkprovider.h"
@@ -39,6 +42,9 @@ struct DaemonPrivate {
     QMap<QString, Device *> m_devices;
 
     bool m_testMode;
+#ifdef Q_OS_MAC
+    RakshakRelay *m_relay = nullptr;
+#endif
 };
 
 Daemon *Daemon::instance()
@@ -123,6 +129,13 @@ void Daemon::init()
 
     qCDebug(KDECONNECT_CORE) << "Link providers started";
 
+#ifdef Q_OS_MAC
+    if (!d->m_testMode) {
+        d->m_relay = new RakshakRelay(this);
+        connect(d->m_relay, &RakshakRelay::statusChanged, this, &Daemon::relayStatusChanged);
+        Q_EMIT relayStatusChanged();
+    }
+#endif
     NotificationServerInfo::instance().init();
 
     qCDebug(KDECONNECT_CORE) << "Daemon start completed";
@@ -385,6 +398,29 @@ void Daemon::setNetworkMode(const QString &mode)
             lan->refreshNetworkMode();
         }
     }
+}
+
+QString Daemon::relayStatus() const
+{
+#ifdef Q_OS_MAC
+    if (d->m_relay) {
+        return d->m_relay->status();
+    }
+#endif
+    return QStringLiteral("{}");
+}
+
+void Daemon::relayAction(const QString &action, const QString &value, const QString &code)
+{
+#ifdef Q_OS_MAC
+    if (d->m_relay) {
+        d->m_relay->action(action, value, code);
+    }
+#else
+    Q_UNUSED(action)
+    Q_UNUSED(value)
+    Q_UNUSED(code)
+#endif
 }
 
 bool Daemon::clipboardEnabled() const

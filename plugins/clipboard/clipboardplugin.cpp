@@ -123,9 +123,11 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
     } else if (content.typeId() == QMetaType::QImage) {
         const QImage imageData = qvariant_cast<QImage>(content);
         QSharedPointer<QBuffer> buffer(new QBuffer());
-        buffer->open(QIODevice::ReadWrite);
+        buffer->open(QIODevice::WriteOnly);
 
-        if (imageData.save(buffer.get(), CLIPBOARD_IMAGE_FORMAT, 100)) {
+        const bool encoded = imageData.save(buffer.get(), CLIPBOARD_IMAGE_FORMAT, 100);
+        buffer->close();
+        if (encoded) {
             const qsizetype imageSize = buffer->size();
             const qsizetype configSize = qBound(0, config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50), 1024) * ONE_MB;
 
@@ -138,6 +140,7 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
 
             np.setPayload(buffer, buffer->size());
             np.set<QString>(QStringLiteral("filename"), QString::number(QDateTime::currentMSecsSinceEpoch()) + CLIPBOARD_IMAGE_EXTENSION);
+            np.set(QStringLiteral("rakshakImage"), true);
 
             sendPacket(np);
         } else {
@@ -179,26 +182,26 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
     if (np.type() == PACKET_TYPE_CLIPBOARD_FILE) {
         const int maxMb = qBound(0, config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50), 1024);
         if (np.hasPayload() && np.payloadSize() > 0 && np.payloadSize() <= maxMb * ONE_MB && np.has(QStringLiteral("filename"))) {
-            QTemporaryDir tmpDir;
-            if (!tmpDir.isValid()) {
+            const auto tmpDir = QSharedPointer<QTemporaryDir>::create();
+            if (!tmpDir->isValid()) {
                 return;
             }
             const auto filename = np.get<QString>(QStringLiteral("filename"));
-            const QString filePath = QDir::cleanPath(tmpDir.filePath(filename));
-            if (!filePath.startsWith(tmpDir.path() + QStringLiteral("/"))) {
+            const QString filePath = QDir::cleanPath(tmpDir->filePath(filename));
+            if (!filePath.startsWith(tmpDir->path() + QStringLiteral("/"))) {
                 qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Directory traversal detected";
                 return;
             }
-            tmpDir.setAutoRemove(false);
             const QUrl destination = QUrl::fromLocalFile(filePath);
 
             FileTransferJob *job = np.createPayloadTransferJob(destination);
             job->setProperty("destUrl", destination.toString());
             job->setProperty("immediateProgressReporting", true);
 
-            connect(job, &KJob::result, this, [this](KJob *job) {
-                if (incomingEnabled && KdeConnectConfig::instance().clipboardEnabled()) {
-                    ClipboardListener::instance()->setFile(job);
+            connect(job, &KJob::result, this, [this, tmpDir, image = np.get<bool>(QStringLiteral("rakshakImage"))](KJob *job) {
+                if (incomingEnabled && KdeConnectConfig::instance().clipboardEnabled() && ClipboardListener::instance()->setFile(job, image)) {
+                    // A file URL on the clipboard still needs its downloaded file.
+                    tmpDir->setAutoRemove(false);
                 }
             });
 

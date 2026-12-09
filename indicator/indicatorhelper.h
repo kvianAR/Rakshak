@@ -7,7 +7,9 @@
 #ifndef INDICATORHELPER_H
 #define INDICATORHELPER_H
 
-#ifdef Q_OS_WIN
+#include <QtGlobal>
+
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include <QSystemTrayIcon>
 #else
 #include <KStatusNotifierItem>
@@ -15,6 +17,11 @@
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include <QProcess>
+#endif
+
+#ifdef Q_OS_MACOS
+#include <QElapsedTimer>
+#include <QTimer>
 #endif
 
 #ifdef Q_OS_WIN
@@ -39,7 +46,11 @@ public:
 
     int startDaemon();
 
-#ifdef Q_OS_WIN
+#ifdef Q_OS_MACOS
+    void stopDaemon();
+#endif
+
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     void systrayIconHook(QSystemTrayIcon &systray);
 #else
     void systrayIconHook(KStatusNotifierItem &systray);
@@ -48,6 +59,15 @@ public:
 private:
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     QProcess kdeconnectd;
+#endif
+
+#ifdef Q_OS_MACOS
+    void scheduleDaemonRestart();
+
+    QTimer m_restartTimer;
+    QElapsedTimer m_daemonUptime;
+    int m_restartDelay = 1000;
+    bool m_shuttingDown = false;
 #endif
 
 #ifdef Q_OS_WIN

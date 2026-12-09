@@ -15,7 +15,7 @@
 #include <Windows.h>
 #endif
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include <QSystemTrayIcon>
 #else
 #include <KStatusNotifierItem>
@@ -38,12 +38,78 @@
 #include <dbushelper.h>
 #include <dbushelpers.h>
 #ifdef Q_OS_MACOS
+#include "dbusinterfaces/rakshakbackgrounddbus.h"
 #include "serviceregister_mac.h"
+#include <QDBusServiceWatcher>
 #include <QMessageBox>
+#include <QLockFile>
+#include <QDir>
+#include <QStandardPaths>
 #endif
 
 #include "indicatorhelper.h"
 #include "openconfig.h"
+
+#ifdef Q_OS_MACOS
+class BackgroundControls : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.RakshakBackground")
+    Q_PROPERTY(bool menuBarIconVisible READ menuBarIconVisible SCRIPTABLE true)
+    Q_PROPERTY(QString recoveryStatus READ recoveryStatus SCRIPTABLE true)
+
+public:
+    explicit BackgroundControls(QSystemTrayIcon &icon, bool managed)
+        : m_icon(icon)
+        , m_managed(managed)
+    {
+    }
+
+    bool menuBarIconVisible() const
+    {
+        return m_icon.isVisible();
+    }
+
+    QString recoveryStatus() const
+    {
+        const auto status = rakshakRecoveryStatus();
+        return status == QStringLiteral("enabled") && m_managed ? QStringLiteral("active") : status;
+    }
+
+    static void closeWindow()
+    {
+        const auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect.app"),
+                                                            QStringLiteral("/MainApplication"),
+                                                            QStringLiteral("org.qtproject.Qt.QCoreApplication"),
+                                                            QStringLiteral("quit"));
+        QDBusConnection::sessionBus().asyncCall(message);
+    }
+
+public Q_SLOTS:
+    Q_SCRIPTABLE void setMenuBarIconVisible(bool visible)
+    {
+        m_icon.setVisible(visible);
+    }
+
+    Q_SCRIPTABLE QString setRecoveryEnabled(bool enabled)
+    {
+        if (rakshakSetRecoveryEnabled(enabled) || recoveryStatus() == QStringLiteral("approval")) {
+            return recoveryStatus();
+        }
+        return QStringLiteral("error");
+    }
+
+    Q_SCRIPTABLE void stop()
+    {
+        closeWindow();
+        QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+    }
+
+private:
+    QSystemTrayIcon &m_icon;
+    bool m_managed;
+};
+#endif
 
 int main(int argc, char **argv)
 {
@@ -56,6 +122,27 @@ int main(int argc, char **argv)
 #endif
 
     QApplication app(argc, argv);
+
+#ifdef Q_OS_MACOS
+    const bool recoveryAgent = app.arguments().contains(QStringLiteral("--rakshak-recovery"));
+    const auto runtimeDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (!QDir().mkpath(runtimeDir)) {
+        return 1;
+    }
+    QLockFile sessionLock(QDir(runtimeDir).filePath(QStringLiteral("rakshak-session.lock")));
+    sessionLock.setStaleLockTime(0);
+    if (!sessionLock.tryLock(recoveryAgent ? 4000 : 0)) {
+        if (!recoveryAgent) {
+            OpenConfig config;
+            config.openConfiguration();
+        }
+        return 0;
+    }
+    if (!recoveryAgent && rakshakRecoveryStatus() == QStringLiteral("enabled") && rakshakStartRecoveryAgent()) {
+        sessionLock.unlock();
+        return 0;
+    }
+#endif
 
     IndicatorHelper helper;
     const int daemonStatus = helper.startDaemon();
@@ -174,20 +261,10 @@ int main(int argc, char **argv)
                 pairMenu->addAction(i18n("Reject"), dev, &DeviceDbusInterface::cancelPairing);
             }
         }
-        // Add quit menu
-#if defined(Q_OS_MAC)
-        menu->addAction(i18n("Quit"), qApp, []() {
-            const auto quitApplication = [](const QString &service) {
-                const auto message = QDBusMessage::createMethodCall(service,
-                                                                    QStringLiteral("/MainApplication"),
-                                                                    QStringLiteral("org.qtproject.Qt.QCoreApplication"),
-                                                                    QStringLiteral("quit"));
-                QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
-            };
-            quitApplication(QStringLiteral("org.kde.kdeconnect.app"));
-            quitApplication(QStringLiteral("org.kde.kdeconnect.daemon"));
-            qApp->quit();
-        });
+        // On macOS only the explicit stop action ends background sync.
+#if defined(Q_OS_MACOS)
+        menu->addSeparator();
+        menu->addAction(i18n("Quit Window"), menu, &BackgroundControls::closeWindow);
 #elif defined(Q_OS_WIN)
         menu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")), i18n("Quit"), qApp, &QApplication::quit);
 #endif
@@ -200,7 +277,24 @@ int main(int argc, char **argv)
     // Run icon to add icon path (if necessary)
     helper.iconPathHook();
 
-#ifdef Q_OS_WIN
+#ifdef Q_OS_MACOS
+    QSystemTrayIcon systray;
+    helper.systrayIconHook(systray);
+    systray.setToolTip(productName);
+    systray.setContextMenu(menu);
+    systray.show();
+
+    BackgroundControls controls(systray, recoveryAgent);
+    auto bus = QDBusConnection::sessionBus();
+    if (!bus.registerObject(RakshakBackgroundDBus::path, &controls, QDBusConnection::ExportScriptableContents)
+        || !bus.registerService(RakshakBackgroundDBus::service)) {
+        qWarning("Could not register Rakshak background controls");
+    }
+    QDBusServiceWatcher watcher(QStringLiteral("org.kde.kdeconnect"), bus, QDBusServiceWatcher::WatchForOwnerChange);
+    QObject::connect(&watcher, &QDBusServiceWatcher::serviceOwnerChanged, &model, refreshMenu);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&helper] { helper.stopDaemon(); });
+    QTimer::singleShot(0, &app, rakshakRegisterReopenHandler);
+#elif defined(Q_OS_WIN)
     QSystemTrayIcon systray;
     helper.systrayIconHook(systray);
     systray.setVisible(true);
@@ -240,3 +334,7 @@ int main(int argc, char **argv)
 
     return app.exec();
 }
+
+#ifdef Q_OS_MACOS
+#include "main.moc"
+#endif

@@ -52,3 +52,11 @@ bool RakshakKeychain::store(const QString &profilePath, const QByteArray &key)
     CFRelease(query);
     return status == errSecSuccess;
 }
+
+bool RakshakKeychain::remove(const QString &profilePath)
+{
+    auto query = keyQuery(profilePath);
+    const auto status = SecItemDelete(query);
+    CFRelease(query);
+    return status == errSecSuccess || status == errSecItemNotFound;
+}

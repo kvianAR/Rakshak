@@ -7,7 +7,13 @@
 #ifndef SERVICE_REGISTER_H
 #define SERVICE_REGISTER_H
 
+#include <QString>
+
+QString rakshakRecoveryStatus();
+bool rakshakSetRecoveryEnabled(bool enabled);
+bool rakshakStartRecoveryAgent();
 void registerServices();
+void rakshakRegisterReopenHandler();
 bool rakshakLoginItemAvailable();
 bool rakshakLoginItemEnabled();
 bool rakshakSetLoginItemEnabled(bool enabled);

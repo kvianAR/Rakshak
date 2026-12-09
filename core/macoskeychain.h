@@ -13,4 +13,5 @@ enum class ReadResult {
 };
 ReadResult read(const QString &profilePath, QByteArray &key);
 bool store(const QString &profilePath, const QByteArray &key);
+bool remove(const QString &profilePath);
 }

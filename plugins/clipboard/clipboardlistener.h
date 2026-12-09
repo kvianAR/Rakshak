@@ -14,7 +14,15 @@
 
 #ifdef Q_OS_MAC
 #include <QTimer>
+#include "kdeconnectcore_export.h"
+#define CLIPBOARD_LISTENER_EXPORT KDECONNECTCORE_EXPORT
+#else
+#define CLIPBOARD_LISTENER_EXPORT
 #endif
+
+class QImage;
+class QIODevice;
+class QMimeData;
 
 class KSystemClipboard;
 
@@ -22,7 +30,7 @@ class KSystemClipboard;
  * Wrapper around QClipboard, which emits clipboardChanged only when it really changed
  */
 
-class ClipboardListener : public QObject
+class CLIPBOARD_LISTENER_EXPORT ClipboardListener : public QObject
 {
     Q_OBJECT
 
@@ -42,12 +50,19 @@ protected:
 private:
     qint64 m_updateTimestamp = 0;
     bool m_localContent = false;
+    bool m_settingPasteboard = false;
+    void setRemoteMimeData(QMimeData *mime);
 
 public:
     static ClipboardListener *instance();
 
     void setText(const QString &content);
-    void setFile(const KJob *job);
+    bool setFile(const KJob *job, bool image);
+    void setImage(const QImage &image);
+    void shareImage(const QImage &image);
+    static QImage readImage(QIODevice *device);
+    static QImage readImage(const QString &path, qint64 maxBytes);
+    static constexpr qint64 MaxImagePixels = 24000000;
 
     QVariant currentContent();
     ClipboardContentType currentContentType();

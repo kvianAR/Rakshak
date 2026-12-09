@@ -28,6 +28,11 @@
 
 #include "core/productbranding.h"
 #include "desktop_daemon.h"
+
+#ifdef Q_OS_MACOS
+#include <QSocketNotifier>
+#include <unistd.h>
+#endif
 #include "kdeconnect-version.h"
 
 // Copied from plasma-workspace/libkworkspace/kworkspace.cpp
@@ -107,6 +112,11 @@ int main(int argc, char *argv[])
     QCommandLineParser parser;
     QCommandLineOption replaceOption({QStringLiteral("replace")}, i18n("Replace an existing instance"));
     parser.addOption(replaceOption);
+#ifdef Q_OS_MACOS
+    QCommandLineOption managedBackground(QStringLiteral("managed-background"));
+    managedBackground.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(managedBackground);
+#endif
     aboutData.setupCommandLine(&parser);
 
     parser.process(app);
@@ -118,6 +128,18 @@ int main(int argc, char *argv[])
         flags |= KDBusService::Replace;
     }
     KDBusService dbusService(flags);
+
+#ifdef Q_OS_MACOS
+    QSocketNotifier ownerPipe(STDIN_FILENO, QSocketNotifier::Read);
+    ownerPipe.setEnabled(parser.isSet(managedBackground));
+    QObject::connect(&ownerPipe, &QSocketNotifier::activated, &app, [&ownerPipe, &app] {
+        char byte;
+        if (::read(STDIN_FILENO, &byte, 1) == 0) {
+            ownerPipe.setEnabled(false);
+            app.quit();
+        }
+    });
+#endif
 
     DesktopDaemon daemon;
 

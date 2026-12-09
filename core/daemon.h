@@ -56,6 +56,8 @@ public Q_SLOTS:
 
     /// don't try to turn into Q_PROPERTY, it doesn't work
     Q_SCRIPTABLE QString tailnetStatus() const;
+    Q_SCRIPTABLE QString relayStatus() const;
+    Q_SCRIPTABLE void relayAction(const QString &action, const QString &value, const QString &code);
     Q_SCRIPTABLE void tailnetAction(const QString &action);
     Q_SCRIPTABLE void addTailnetPeer(const QString &address);
     Q_SCRIPTABLE bool saveManualPeers(const QString &text);
@@ -87,6 +89,7 @@ Q_SIGNALS:
     Q_SCRIPTABLE void deviceVisibilityChanged(const QString &id, bool isVisible);
     Q_SCRIPTABLE void deviceListChanged(); // Emitted when any of deviceAdded, deviceRemoved or deviceVisibilityChanged is emitted
     Q_SCRIPTABLE void tailnetStatusChanged();
+    Q_SCRIPTABLE void relayStatusChanged();
     Q_SCRIPTABLE void networkModeChanged(const QString &mode);
     Q_SCRIPTABLE void clipboardEnabledChanged(bool enabled);
     Q_SCRIPTABLE void announcedNameChanged(const QString &announcedName);

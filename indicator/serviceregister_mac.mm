@@ -11,6 +11,10 @@
 #include <QFile>
 #include <QProcess>
 #include <QApplication>
+#include <QTimer>
+#include <unistd.h>
+
+#include "openconfig.h"
 
 @interface KDEConnectSendFileService : NSObject
 - (void)sendViaKDEConnect:(NSPasteboard *)pboard userData:(NSString *)userData error:(NSString **)error;
@@ -104,4 +108,75 @@ bool rakshakSetLoginItemEnabled(bool enabled)
         return enabled ? [service registerAndReturnError:nullptr] : [service unregisterAndReturnError:nullptr];
     }
     return false;
+}
+
+@interface RakshakReopenHandler : NSObject
+- (void)reopen:(NSAppleEventDescriptor *)event reply:(NSAppleEventDescriptor *)reply;
+@end
+
+@implementation RakshakReopenHandler
+- (void)reopen:(NSAppleEventDescriptor *)event reply:(NSAppleEventDescriptor *)reply
+{
+    Q_UNUSED(event)
+    Q_UNUSED(reply)
+    QTimer::singleShot(0, qApp, [] {
+        OpenConfig config;
+        config.openConfiguration();
+    });
+}
+@end
+
+void rakshakRegisterReopenHandler()
+{
+    static RakshakReopenHandler *handler = [[RakshakReopenHandler alloc] init];
+    [[NSAppleEventManager sharedAppleEventManager] setEventHandler:handler
+                                                       andSelector:@selector(reopen:reply:)
+                                                     forEventClass:kCoreEventClass
+                                                        andEventID:kAEReopenApplication];
+}
+
+namespace
+{
+NSString *const recoveryLabel = @"org.kde.kdeconnect.rakshak-recovery";
+
+SMAppService *recoveryService()
+{
+    return [SMAppService agentServiceWithPlistName:[recoveryLabel stringByAppendingString:@".plist"]];
+}
+}
+
+QString rakshakRecoveryStatus()
+{
+    switch (recoveryService().status) {
+    case SMAppServiceStatusEnabled:
+        return QStringLiteral("enabled");
+    case SMAppServiceStatusRequiresApproval:
+        return QStringLiteral("approval");
+    case SMAppServiceStatusNotFound:
+        return QStringLiteral("unavailable");
+    default:
+        return QStringLiteral("off");
+    }
+}
+
+bool rakshakSetRecoveryEnabled(bool enabled)
+{
+    SMAppService *service = recoveryService();
+    if (enabled && service.status == SMAppServiceStatusNotRegistered) {
+        if (![service registerAndReturnError:nullptr] && service.status != SMAppServiceStatusRequiresApproval) {
+            return false;
+        }
+    } else if (!enabled && (service.status == SMAppServiceStatusEnabled || service.status == SMAppServiceStatusRequiresApproval)) {
+        return [service unregisterAndReturnError:nullptr];
+    }
+    if (enabled && service.status == SMAppServiceStatusRequiresApproval) {
+        [SMAppService openSystemSettingsLoginItems];
+    }
+    return enabled ? service.status == SMAppServiceStatusEnabled : service.status == SMAppServiceStatusNotRegistered;
+}
+
+bool rakshakStartRecoveryAgent()
+{
+    const auto service = QStringLiteral("gui/%1/%2").arg(getuid()).arg(QString::fromNSString(recoveryLabel));
+    return QProcess::execute(QStringLiteral("/bin/launchctl"), {QStringLiteral("kickstart"), service}) == 0;
 }

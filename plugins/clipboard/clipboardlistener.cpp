@@ -6,7 +6,7 @@
 
 #include "clipboardlistener.h"
 #include "filetransferjob.h"
-#include "plugin_clipboard_debug.h"
+#include <QLoggingCategory>
 
 #include <KSystemClipboard>
 
@@ -17,8 +17,11 @@
 #include <QStringLiteral>
 #include <QUrl>
 #include <QVariant>
+#include <QImageReader>
 #include <QtCore>
 #include <QtWidgets/qapplication.h>
+
+Q_STATIC_LOGGING_CATEGORY(CLIPBOARD_LISTENER_LOG, "kdeconnect.plugin.clipboard")
 
 #ifdef Q_OS_MAC
 long rakshakPasteboardChangeCount();
@@ -64,6 +67,8 @@ ClipboardListener::ClipboardListener()
     connect(&m_clipboardMonitorTimer, &QTimer::timeout, this, [this]() {
         updateClipboard(QClipboard::Clipboard);
     });
+    // Capture the existing clipboard before relay and plugin observers subscribe.
+    updateClipboard(QClipboard::Clipboard);
     m_clipboardMonitorTimer.setTimerType(Qt::CoarseTimer);
     m_clipboardMonitorTimer.start(300);
 #endif
@@ -72,7 +77,7 @@ ClipboardListener::ClipboardListener()
 
 void ClipboardListener::updateClipboard(QClipboard::Mode mode)
 {
-    if (mode != QClipboard::Clipboard) {
+    if (mode != QClipboard::Clipboard || m_settingPasteboard) {
         return;
     }
 
@@ -110,7 +115,7 @@ void ClipboardListener::updateClipboard(QClipboard::Mode mode)
 
         refreshContent(url, ClipboardListener::ClipboardContentTypeFile);
         Q_EMIT clipboardChanged(url, ClipboardListener::ClipboardContentTypeFile);
-    } else if (contentType == ClipboardContentTypeUnknown && currentMime && currentMime->hasImage() && !currentMime->hasText()) {
+    } else if (contentType == ClipboardContentTypeUnknown && currentMime && currentMime->hasImage()) {
         const QImage imageData = qvariant_cast<QImage>(currentMime->imageData());
 
         if (imageData == m_currentContent) {
@@ -141,18 +146,68 @@ void ClipboardListener::setText(const QString &content)
     m_localContent = false;
     auto mime = new QMimeData;
     mime->setText(content);
-    clipboard->setMimeData(mime, QClipboard::Clipboard);
+    setRemoteMimeData(mime);
 }
 
-void ClipboardListener::setFile(const KJob *job)
+void ClipboardListener::setRemoteMimeData(QMimeData *mime)
+{
+    const QScopedValueRollback guard(m_settingPasteboard, true);
+    clipboard->setMimeData(mime, QClipboard::Clipboard);
+#ifdef Q_OS_MAC
+    m_changeCount = rakshakPasteboardChangeCount();
+#endif
+}
+
+QImage ClipboardListener::readImage(QIODevice *device)
+{
+    QImageReader reader(device);
+    const QSize size = reader.size();
+    if (size.isEmpty() || qint64(size.width()) * size.height() > MaxImagePixels) {
+        return {};
+    }
+    return reader.read();
+}
+
+QImage ClipboardListener::readImage(const QString &path, qint64 maxBytes)
+{
+    QFile file(path);
+    if (path.isEmpty() || !QFileInfo(file).isFile() || file.size() > maxBytes || !file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    return readImage(&file);
+}
+
+void ClipboardListener::setImage(const QImage &image)
+{
+    refreshContent(image, ClipboardContentTypeFile);
+    m_localContent = false;
+    auto *mime = new QMimeData;
+    mime->setImageData(image);
+    setRemoteMimeData(mime);
+}
+
+void ClipboardListener::shareImage(const QImage &image)
+{
+    Q_EMIT clipboardChanged(image, ClipboardContentTypeFile);
+}
+
+bool ClipboardListener::setFile(const KJob *job, bool image)
 {
     const auto *ftjob = qobject_cast<const FileTransferJob *>(job);
     if (ftjob && !job->error()) {
         QUrl url = ftjob->destination();
 
         if (url.isEmpty()) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not open the image for clipboard";
-            return;
+            qCDebug(CLIPBOARD_LISTENER_LOG) << "Could not open the image for clipboard";
+            return false;
+        }
+
+        if (image) {
+            const auto decoded = readImage(url.toLocalFile(), 50 * 1024 * 1024);
+            if (!decoded.isNull()) {
+                setImage(decoded);
+                return false;
+            }
         }
 
         refreshContent(url, ClipboardContentType::ClipboardContentTypeFile);
@@ -160,10 +215,11 @@ void ClipboardListener::setFile(const KJob *job)
 
         auto mime = new QMimeData;
         mime->setUrls({url});
-        clipboard->setMimeData(mime, QClipboard::Clipboard);
-    } else {
-        qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not receive the image for clipboard";
+        setRemoteMimeData(mime);
+        return true;
     }
+    qCDebug(CLIPBOARD_LISTENER_LOG) << "Could not receive the file for clipboard";
+    return false;
 }
 
 #include "moc_clipboardlistener.cpp"

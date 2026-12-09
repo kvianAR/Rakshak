@@ -42,6 +42,11 @@ public:
     explicit DaemonDbusInterface(QObject *parent = nullptr);
 
     static QString activatedService();
+    Q_INVOKABLE bool rakshakMenuBarIconVisible() const;
+    Q_INVOKABLE void setRakshakMenuBarIconVisible(bool visible);
+    Q_INVOKABLE void stopRakshak();
+    Q_INVOKABLE QString rakshakRecoveryStatus() const;
+    Q_INVOKABLE QDBusPendingReply<QString> setRakshakRecoveryEnabled(bool enabled);
 
 Q_SIGNALS:
     void customDevicesChangedProxy();

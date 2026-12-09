@@ -33,6 +33,7 @@ unexpected_file="$(find "$app" \( \
     -o -name '*.cpp' -o -name '*.mm' -o -name '*.go' -o -name '*.o' -o -name '*.a' \
     -o -name '.env' -o -name '.env.*' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' \
     -o -name 'privateKey.pem' -o -name 'tailscaled.state' -o -name 'server-state.conf' \
+    -o -name 'rakshak-relay-offline-text' \
     -o \( -type d -name 'rakshak-tailnet' \) \
     \) -print -quit)"
 if [[ -n "$unexpected_file" ]]; then
@@ -53,7 +54,21 @@ fi
     /usr/libexec/PlistBuddy -c 'Add LSMinimumSystemVersion string 14.4' "$plist"
 
 xattr -cr "$app"
-codesign --force --deep --sign - "$app"
+signing_identity="${RAKSHAK_SIGN_IDENTITY:--}"
+notary_profile="${RAKSHAK_NOTARY_PROFILE:-}"
+if [[ "$signing_identity" == - ]]; then
+    if [[ -n "$notary_profile" ]]; then
+        printf 'Notarization requires a Developer ID Application identity.\n' >&2
+        exit 2
+    fi
+    codesign --force --deep --sign - "$app"
+else
+    if [[ "$signing_identity" != 'Developer ID Application: '* ]]; then
+        printf 'Use the full Developer ID Application identity.\n' >&2
+        exit 2
+    fi
+    codesign --force --deep --options runtime --timestamp --sign "$signing_identity" "$app"
+fi
 codesign --verify --deep --strict "$app"
 
 dmg_name="Rakshak-$version.dmg"
@@ -65,6 +80,14 @@ fi
 
 ln -s /Applications "$work_dir/disk/Applications"
 hdiutil create -quiet -volname "Rakshak $display_version" -srcfolder "$work_dir/disk" -format UDZO "$work_dir/$dmg_name"
+if [[ "$signing_identity" != - ]]; then
+    codesign --force --timestamp --sign "$signing_identity" "$work_dir/$dmg_name"
+fi
+if [[ -n "$notary_profile" ]]; then
+    xcrun notarytool submit "$work_dir/$dmg_name" --keychain-profile "$notary_profile" --wait
+    xcrun stapler staple "$work_dir/$dmg_name"
+    xcrun stapler validate "$work_dir/$dmg_name"
+fi
 hdiutil verify "$work_dir/$dmg_name" >/dev/null
 mv -n "$work_dir/$dmg_name" "$destination"
 if [[ -e "$work_dir/$dmg_name" ]]; then

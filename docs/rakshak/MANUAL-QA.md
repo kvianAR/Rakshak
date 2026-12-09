@@ -1,22 +1,40 @@
-# Rakshak 0.1.6v with built-in Tailscale · Manual testing
+# Rakshak 0.1.10v · Manual testing
 
 **Manual runs pending hain.** Har run ke liye Mac ya phone model, OS, Rakshak ya KDE Connect version, network mode, expected result, actual result aur Pass/Fail record karo. Dummy text aur test windows use karo. [Verified build checks](BUILD-REPORT.md)
 
 ## Install and identify the updated build
 
-1. Dono Apple Silicon Macs par menu bar se purana Rakshak **Quit** karo. DMG kholo, **Rakshak.app** ko **Applications** mein drag karo aur existing app ke liye **Replace** chuno. Local copy `REA 1.2/rakshak-release` mein milegi. [Rakshak 0.1.6 DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.6/Rakshak-0.1.6.dmg)
-2. Applications se app launch karo. Menu bar se **Open Rakshak** chuno aur main title mein **Rakshak 0.1.6v** verify karo.
+1. Dono Apple Silicon Macs par purana Rakshak **Stop Rakshak** ya older build mein menu bar ke **Quit** se band karo. DMG kholo, **Rakshak.app** ko **Applications** mein drag karo aur existing app ke liye **Replace** chuno. Installer `Rakshak-0.1.10.dmg` local `REA 1.2/rakshak-release` folder aur private GitHub release mein milega. [Download DMG](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/download/v0.1.10/Rakshak-0.1.10.dmg)
+2. Applications se app launch karo. Menu bar se **Open Rakshak** chuno aur main title mein **Rakshak 0.1.10v** verify karo.
 3. Welcome screen par orange Rakshak logo verify karo. Store cards aur unke arrows absent hone chahiye. **Settings** mein dono About options absent hone chahiye.
-4. Settings ke end mein **Version 0.1.6v** aur **Updates and downloads coming soon** dekho. Text par click karne se download ya browser nahi khulna chahiye.
+4. **Settings → General** mein **Version 0.1.10v** aur **Updates and downloads coming soon** dekho. Text par click karne se download ya browser nahi khulna chahiye.
 5. Agar existing paired install replace ki thi, **Devices** mein purani pairing check karo. Private sign-in aur saved manual peers ko verify karo jahan pehle se configured hon.
+
+## Internet Relay on separate networks
+
+1. Mac A aur Mac B alag networks par rakho, jaise home Wi-Fi aur office Wi-Fi. Relay-only test ke liye built-in Tailscale disconnect karo. Dono par same HTTPS relay address enter karo. [Server setup](RELEASE.md#internet-relay)
+2. Mac A se **Add Device** karo, code privately Mac B ko bhejo, aur B par **Join with code** chuno. Sirf A par approve karke clipboard copy karo. B ko content tabhi milna chahiye jab dono activate hon aur status **Connected via Internet Relay** dikhaye.
+3. Dono codes compare karke B par bhi approve karo. Dono directions mein alag text copy karo. Receiving Mac ki **Notes** ya **TextEdit** app mein paste karo. Rakshak ki window close karke repeat karo.
+4. Preview mein image selection copy karo aur receiving Mac par **Notes** mein paste karo. Actual image dikhni chahiye. Dono directions test karo. Phir **Control+Shift+Command+4** se region capture lo aur same test repeat karo.
+5. **Auto-send screenshots** off rakhkar **Shift+Command+4** se file save karo. Peer ka clipboard update nahi hona chahiye. Toggle on karke ek naya screenshot save karo, phir peer par paste karke verify karo. Existing screenshot aur normal image file ko folder mein copy karke dekho ki unse auto-send trigger na ho.
+6. Relay server ya Mac B ka network thodi der band karo. Wapas aane par reconnect aur fresh clipboard test karo. A ka saved Keychain pairing app restart ke baad use hona chahiye. Phir **Forget relay device** se pair remove karo aur confirm karo ki clipboard update ruk gaya.
+7. Ek naya invite expire hone do aur expired code se join try karo. Pehle se used code bhi try karo. Kisi bhi case mein doosri pairing activate nahi honi chahiye.
+8. Relay disconnect karke original Tailscale route par text, image clipboard aur normal file sharing phir verify karo. Phone par stock KDE Connect ki existing behavior alag run mein check karo.
+
+### 0.1.10v audit regressions
+
+- Start relay pairing on A and wait at least 40 seconds before joining from B. Repeat after cancelling and starting another invitation. For self-hosted relay checks, run the new executable on the server.
+- On both LAN and built-in Tailscale, copy a small PNG or take a clipboard screenshot on A. Paste it into Notes on B and reverse the directions. Cancel or interrupt one transfer, then try again.
+- With offline text enabled, copy a test line while Rakshak is stopped. Open Rakshak while its relay peer is offline. Confirm the saved item stays unchanged until a fresh copy is made.
+- If recovery approval is pending, try **Cancel recovery setup**. Enable it again, approve in macOS Login Items, and verify **Stop Rakshak** leaves the current session stopped.
 
 ## Setup
 
 1. **Mac A** aur **Mac B** par original KDE Connect quit karo, phir dono par same Rakshak build open karo. Phone par official KDE Connect use karo. App icon Finder, Dock aur menu bar mein verify karo. Light aur Dark Mode dono check karo.
 2. Pehle same Wi-Fi par pair karo. Dono devices par displayed pairing verification match honi chahiye. Reject, accept, unpair aur pair again bhi verify karo.
-3. **Mac A** par **Settings → Private network inside Rakshak → Connect private network** dabao. **Sign in to Tailscale** se browser approval complete karo. Rakshak mein wapas aakar **Connected** aur Mac A ka private IP dekho.
+3. **Mac A** par **Settings → Network → Private network inside Rakshak → Connect private network** dabao. **Sign in to Tailscale** se browser approval complete karo. Rakshak mein wapas aakar **Connected** aur Mac A ka private IP dekho.
 4. **Mac B** par wahi steps karo aur browser mein **same tailnet** join karo. Organization approval lage toh dono nodes approve hone ke baad aage badho.
-5. Alag Wi-Fi wale run mein dono Macs par **Settings → Connection → Network mode → Private network** select karo. **Mac A** par **Private network device** se Mac B chuno aur **Discover selected device** dabao. Phir **Devices** mein Mac B kholo. Agar pair pending hai, verification code match karke accept karo. Fresh pairing test ke liye pehle existing pairing remove karo. **Connected via Private Network** dikhna chahiye.
+5. Alag Wi-Fi wale run mein dono Macs par **Settings → Network → Network mode → Private network** select karo. **Mac A** par **Private network device** se Mac B chuno aur **Discover selected device** dabao. Phir **Devices** mein Mac B kholo. Agar pair pending hai, verification code match karke accept karo. Fresh pairing test ke liye pehle existing pairing remove karo. **Connected via Private Network** dikhna chahiye.
 6. Phone wale mobile-data run mein phone par official Tailscale se same tailnet join karo. Stock KDE Connect mein Mac ke Rakshak ka private IPv4 manually add karo, agar phone app woh option deta hai.
 7. **Permission test** ke liye Mac receiving side par Accessibility aur Screen Recording alag grant/revoke karo. System Settings prompt se daemon identify karo. Testing ke baad grants aur sessions apni preference par restore karo.
 
@@ -36,23 +54,33 @@
 
 ## Embedded private connection
 
-- In **Settings → Connection → Manual peers**, enter a peer's Tailnet IPv4 and click **Save and discover**. Confirm **Saved. Looking for devices…** appears. Close and reopen Settings to confirm the address persists. Repeat with Return instead of clicking.
+- In **Settings → Network → Manual peers**, enter a peer's Tailnet IPv4 and click **Save and discover**. Confirm **Saved. Looking for devices…** appears. Close and reopen Settings to confirm the address persists. Repeat with Return instead of clicking.
 - Enter an invalid address and confirm the app reports the invalid input without overwriting the last saved list. Clear the field and save to remove all manual peers.
 - Compare **Tailnet** in Rakshak with the network selected in Tailscale on the phone. If a saved peer is absent from Rakshak's tailnet device list, confirm both devices are approved in the same tailnet and check access policy.
 
 - Run with the standalone Tailscale Mac app quit or absent on both Macs. Verify that Connect, browser approval, node status, and peer selection work from Rakshak.
 - Approve one node and leave the other in sign-in or administrator approval. Expect no private pairing until both are connected and tailnet policy permits access.
-- Mac B par **Disconnect private network** ya **Quit** use karo jab transfer chal raha ho. Verify karo ki private link aur transfer end ho jaate hain. **Connect private network** se dobara connect karke saved sign-in check karo.
+- Mac B par **Disconnect private network** ya **Stop Rakshak** use karo jab transfer chal raha ho. Verify karo ki private link aur transfer end ho jaate hain. **Connect private network** se dobara connect karke saved sign-in check karo.
 - **Sign out of Tailscale** dabao aur verify karo ki next connect par browser sign-in phir maanga jaata hai. Invalid ya expired browser approval par Rakshak connected nahi dikhna chahiye.
 - Transfer ordinary files and text both ways over the embedded path, then try clipboard, remote input and screen sharing. Disconnect and repeat on LAN to check the original path.
 
-## Background clipboard and Quit
+## Background, window quit and full stop
 
-1. Dono Macs paired, awake aur connected rakho. **Clipboard synchronization** on rakho. Per-device clipboard settings mein incoming aur automatic outgoing sync allow karo.
-2. Dono Macs par Rakshak ki main window red **×** se close karo. Menu bar icon dono par visible rehna chahiye.
-3. Mac A ke TextEdit mein `A to B window closed` copy karo. Mac B ke TextEdit mein **⌘V** se wahi line paste honi chahiye. `B to A window closed` se reverse direction check karo. Rakshak ke andar **Send Clipboard** dabane ki zarurat nahi honi chahiye.
-4. Mac B par menu bar se **Open Rakshak** chuno aur window dobara khulna verify karo. Phir Mac B ke Rakshak menu se **Quit** chuno. Mac A par naya text copy karo aur check karo ki Mac B ka clipboard usse update nahi hota. Naya text use karo taaki purani clipboard entry ko sync na samjho.
-5. Mac B par Rakshak phir launch karo. Peer connect hone ke baad ek aur fresh line copy karke sync resume hona verify karo. Same Wi-Fi aur alag Wi-Fi runs ke results alag record karo.
+1. Dono Macs paired, awake aur connected rakho. Clipboard sync on rakho. Red **×** se Mac B ki window band karo. Mac A par fresh text copy karo aur Mac B par paste karo.
+2. Mac B par window phir kholo. Ek run mein **⌘Q** aur doosre mein menu bar se **Quit Window** chuno. Dono runs mein window close honi chahiye, icon visible rehna chahiye aur fresh clipboard sync chalni chahiye.
+3. **Settings → Background → Show menu bar icon** off karo aur window band karo. Icon gayab hona chahiye aur clipboard sync chalni chahiye. Finder mein **Applications → Rakshak** dobara kholo. Window reopen karke **Show menu bar icon** on karo aur icon wapas verify karo.
+4. **Settings → Background → Stop Rakshak** dabao. Window aur icon band hone chahiye. Mac A se fresh text copy karke verify karo ki Mac B par purana clipboard hi hai. Phir Applications se Rakshak phir kholo aur sync resume check karo.
+5. Optional recovery check. In Activity Monitor, stop the `kdeconnectd` child of Rakshak while keeping the menu bar app open. Verify a new communication process appears and fresh clipboard transfer resumes after the peer connects. Repeat with the active `rakshak-tailnet` or `rakshak-relay` client helper. Keep the HTTPS server running during the relay check.
+6. If you use **Launch at Login**, enable it from the menu bar and check that Rakshak starts after your next macOS sign-in. Repeat the window-quit and explicit-stop checks on the chosen network route.
+
+## Full-app recovery and offline text
+
+1. **Settings → Background → Enable crash recovery** chuno. macOS approval aaye toh Login Items & Extensions mein approve karo. App se **Stop Rakshak** karke Applications se kholo. Background tab mein current session ka recovery status check karo.
+2. Sirf test session mein crash simulate karke check karo ki naya Rakshak process launch hota hai aur peer reconnect hota hai. **Stop Rakshak** dabane ke baad current session ka restart nahi hona chahiye. System Settings mein recovery disable karke behavior repeat karo.
+3. Dono Macs Internet Relay se pair karo. Sender par **Settings → Clipboard → Keep latest text while offline** on karo aur doosre Mac ka network disconnect karo. Rakshak ka reconnect status dikhne par do alag test strings copy karo.
+4. Sender ko close karke reopen karo. **Copy saved text here** se latest string recover honi chahiye. Receiver ka network wapas on karo. Verify karo ki uska clipboard tab tak replace nahi hua. **Send saved text** chuno aur receiving Mac par latest string paste karo.
+5. **Clear saved text** dabao. Queue off aur **Forget relay device** ke baad bhi purana item available nahi hona chahiye. Regular text, image aur screenshots ko online test karo. Tailscale aur LAN ke current copy-paste checks bhi repeat karo.
+6. Managed Mac ke liye admin-approved Developer ID build par signing identity, notarization aur allowlist behavior verify karo, agar aisa setup available ho.
 
 ## Clipboard
 

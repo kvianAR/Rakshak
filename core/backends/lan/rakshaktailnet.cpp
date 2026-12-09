@@ -24,6 +24,12 @@ bool validOverlayV4(const QHostAddress &address)
 RakshakTailnet::RakshakTailnet(QObject *parent)
     : QObject(parent)
 {
+    m_retry.setSingleShot(true);
+    connect(&m_retry, &QTimer::timeout, this, [this] {
+        if (!m_requestedStop) {
+            start(m_receiverPort);
+        }
+    });
     connect(&m_process, &QProcess::readyReadStandardOutput, this, &RakshakTailnet::readOutput);
     connect(&m_process, &QProcess::started, this, [this] {
         write({{QStringLiteral("Op"), QStringLiteral("initialize")}, {QStringLiteral("Token"), QString::fromLatin1(m_token)}});
@@ -35,15 +41,18 @@ RakshakTailnet::RakshakTailnet(QObject *parent)
         if (state != QStringLiteral("SignedOut")) {
             setStatus({{QStringLiteral("state"), m_requestedStop ? QStringLiteral("Off") : QStringLiteral("Error")}});
         }
-        QTimer::singleShot(0, this, [this] {
-            if (const auto port = std::exchange(m_restartPort, 0)) {
-                start(port);
-            }
-        });
+        if (const auto port = std::exchange(m_restartPort, 0)) {
+            m_receiverPort = port;
+            m_requestedStop = false;
+            m_retry.start(0);
+        } else if (!m_requestedStop && state != QStringLiteral("SignedOut")) {
+            m_retry.start(5000);
+        }
     });
     connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart) {
+        if (error == QProcess::FailedToStart && !m_requestedStop) {
             setStatus({{QStringLiteral("state"), QStringLiteral("Error")}});
+            m_retry.start(5000);
         }
     });
     m_process.setStandardErrorFile(QProcess::nullDevice());
@@ -69,6 +78,8 @@ void RakshakTailnet::start(quint16 receiverPort)
         }
         return;
     }
+    m_retry.stop();
+    m_receiverPort = receiverPort;
     m_requestedStop = false;
     m_proxyPort = 0;
     QByteArray token(32, '\0');
@@ -101,6 +112,7 @@ void RakshakTailnet::stop()
 {
     m_requestedStop = true;
     m_restartPort = 0;
+    m_retry.stop();
     if (running()) {
         write({{QStringLiteral("Op"), QStringLiteral("stop")}});
         m_process.closeWriteChannel();
@@ -111,6 +123,11 @@ void RakshakTailnet::stop()
 
 void RakshakTailnet::action(const QString &action)
 {
+    if (action == QStringLiteral("logout")) {
+        m_requestedStop = true;
+        m_restartPort = 0;
+        m_retry.stop();
+    }
     if (action == QStringLiteral("logout") || action == QStringLiteral("login")) {
         write({{QStringLiteral("Op"), action}});
     }

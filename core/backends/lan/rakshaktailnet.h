@@ -6,6 +6,7 @@
 #include <QNetworkProxy>
 #include <QProcess>
 #include <QSet>
+#include <QTimer>
 
 class RakshakTailnet final : public QObject
 {
@@ -37,6 +38,8 @@ private:
     void setStatus(const QJsonObject &status);
 
     QProcess m_process;
+    QTimer m_retry;
+    quint16 m_receiverPort = 0;
     QByteArray m_token;
     QJsonObject m_status;
     quint16 m_proxyPort = 0;

@@ -51,6 +51,7 @@ else()
 endif()
 
 if (APPLE)
+install(FILES org.kde.kdeconnect.rakshak-recovery.plist DESTINATION "Applications/KDE/KDE Connect.app/Contents/Library/LaunchAgents")
 target_compile_definitions(kdeconnect-indicator PRIVATE RAKSHAK_DISPLAY_VERSION="${RAKSHAK_VERSION}v")
 # Apple frameworks
 target_link_libraries(kdeconnect-indicator "-framework AppKit" "-framework ServiceManagement")

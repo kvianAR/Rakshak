@@ -1,33 +1,49 @@
-# Rakshak 0.1.6v build report
+# Rakshak 0.1.10v audit and build report
 
-The release is based on KDE Connect `v26.08.3` (`69ecd8e5cb07b37d49d696419049f3962d918057`) with built-in private networking from `d69c4b9`. KDE Connect provides the protocol, pairing, certificates, UI components and plugin architecture. The installed Intel KDE Connect reference was inspected with REA. The Rakshak release targets Apple Silicon. [Source and REA baseline](BASELINE.md)
+Rakshak extends KDE Connect `v26.08.3` and keeps its LAN transport, device pairing, built-in Tailscale, and existing plugins. The build targets Apple Silicon Macs running macOS 14.4 or later. [Source and REA baseline](BASELINE.md)
 
-## Changes in 0.1.6v
+## 0.1.9v audit fixes
 
-- The release exporter refuses a staged bundle with known development artifacts or device state. The shipped Tailscale helper omits Go linker symbols and DWARF debug data.
-- The UI and device features carry forward from 0.1.5v. The bundle identifier is the same for upgrades. Settings shows **Version 0.1.6v** and **Updates and downloads coming soon** as plain text.
-- The downloadable asset is a single DMG. It installs or replaces `Rakshak.app` in Applications. The development Mac keeps the DMG in `Desktop/REA 1.2/rakshak-release`. [GitHub release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.6)
+| Finding | Fix in 0.1.10v |
+| --- | --- |
+| A relay socket waiting for the other device did not read WebSocket control messages or promptly release its slot on disconnect. | Read frames while waiting for the peer and release the slot as soon as that connection closes. Run the client heartbeat independently of clipboard event processing. |
+| The LAN and Tailscale image upload path handed an already-open buffer to the upload job, and failed or rejected downloads left temporary directories behind. | Close the PNG encoder before the upload job opens the buffer for reading. Tie temporary storage to the transfer and retain it only when the clipboard holds a file reference. |
+| Startup could classify a pre-existing macOS clipboard item as a fresh copy after the offline queue subscribed. | Initialize the clipboard listener before attaching observers. |
+| Recovery registration could return before opening macOS approval settings. The Settings button could also submit overlapping requests. | Handle pending approval, add a cancel action, and disable recovery controls while a request is in flight. |
 
-## Release checks
+The relay server and clients use compatible WebSocket frames. Restart or redeploy the 0.1.10 relay executable on a self-hosted server to pick up the server-side waiting-room fixes.
 
-| Item | Result |
-|---|---|
-| Target | macOS 14.4+ on Apple Silicon, arm64 |
-| Build | Qt/KDE app and Go helper compiled with KDE Craft. The upstream test executables were built. |
-| Go helper | `go vet ./...` passed. Packaged module metadata identifies official Tailscale `v1.106.3`. The original inspection of this helper used REA evidence `ev_dd8b8160825b6ea2b69e26280d67d4d846f540d69c0413c492a113593bae62c1`. |
-| Export guard | Rejected staged workspace metadata, debug bundles, environment files, and simulated pairing and tailnet state. |
-| Bundle and image | The final DMG passed `hdiutil verify` and its mounted app passed strict ad-hoc signature verification. The mounted bundles for 0.1.5v and 0.1.6v had the same file paths. The new ARM64 helper ran with the same command-line options and had no DWARF section. |
-| GitHub asset | The private `v0.1.6` release publishes `Rakshak-0.1.6.dmg`. The release notes include its SHA-256. |
-| Background operation | Source review confirmed that the indicator and daemon are separate from the main window. The menu bar **Quit** action requests shutdown of both the GUI and daemon. Window-close and Quit clipboard behavior is covered by the two-Mac manual run. |
-| Runtime QA | Manual startup, Settings and welcome screen checks, cross-network clipboard tests, Android mobile-data compatibility, permissions and performance measurements remain pending. |
+## Changes in 0.1.9v
 
-The DMG contains Rakshak.app, its embedded network helper and an Applications shortcut. This release uses ad-hoc signing. [Download and checksum](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.6)
+- Settings organizes existing actions under **General**, **Network**, **Clipboard**, and **Background**.
+- A user-approved macOS LaunchAgent allows crash recovery of the menu bar process. Rakshak also retains its child daemon and network-helper recovery paths and uses a single-session lock.
+- Internet Relay can retain one offline text item encrypted locally for up to 24 hours. Users can copy it locally or send it after reconnecting.
+- The exporter accepts an optional Developer ID identity and notarization profile for an administrator-managed deployment. This local build uses ad-hoc signing.
 
-## Scope and remaining verification
+## Background operation
 
-- On Mac, the official Tailscale SDK runs in the bundled helper. Initial browser approval and the tailnet’s device policy apply. Built-in mode currently uses tailnet IPv4.
-- File and clipboard, remote input, and screen sessions always require KDE Connect pairing. Verify these on both Macs, then run the phone matrix for stock KDE Connect.
-- Screen sharing supports 480p, 720p, and 1080p at 15 or 30 FPS. It uses bounded JPEG frames and can drop frames under backpressure. Measure actual throughput and latency on the target Macs.
-- Validate Keychain and device settings migration with an existing KDE Connect profile. Run one of the two apps at a time because they share the profile and service identifiers.
+- The Mac menu bar icon starts visible and can be hidden for the current session. Opening Rakshak again from Applications opens the window.
+- The window close and **Quit Window** actions leave the background process running. **Settings → Background → Stop Rakshak** closes the window and stops background network processes.
+- The menu bar process supervises the communication daemon with bounded retry delays. Enabled relay and Tailscale client helpers retry on unexpected exit. Explicitly stopping Rakshak or disconnecting either network cancels the corresponding restart path.
 
-[Manual test matrix](MANUAL-QA.md) · [Architecture](ARCHITECTURE.md) · [Install and build](RELEASE.md)
+## Internet Relay
+
+- Rakshak adds an independent relay pairing for two Macs. Both apps connect outbound to the same HTTPS relay. The server forwards encrypted WebSocket frames and keeps no offline clipboard queue.
+- The invitation expires after five minutes. Both clients authenticate their key exchange with the invitation, compare the derived verification code, and approve before enabling clipboard traffic. Approved clients derive a separate pairing key from the X25519 exchange and store that key in the Mac’s Keychain. Clipboard frames use AES-256-GCM with separate send and receive keys and ordered counters.
+- Relay clipboard accepts UTF-8 text up to 1 MiB and encoded images up to 8 MiB. Copied screenshots use the regular clipboard path. **Auto-send screenshots** is off initially and processes new macOS-tagged files in the configured screenshot folder when enabled.
+- The KDE Connect clipboard path carries a marker for Rakshak image payloads. Updated peers can put image data directly on the clipboard. Older peers retain their existing file handling. Clipboard writes from paired peers are suppressed from echoing back.
+- The DMG contains both the new relay executable and the existing Tailscale helper. The app bundle identifier carries forward from 0.1.6v. A public HTTPS endpoint must be configured before testing two distinct networks. [Server and pairing setup](RELEASE.md#internet-relay)
+
+## Checks
+
+| Check | Status |
+| --- | --- |
+| Relay protocol | Go race-enabled tests exercised two clients against an HTTPS test relay, both approvals, text and image payloads, and reconnect. A protocol test rejected a mismatched invitation, tampered ciphertext and replay. |
+| macOS build | Compiled with KDE Craft for arm64. |
+| Offline queue | A local fixture verified atomic replacement of the saved item, Unicode round-trip, ciphertext storage, and rejection with a wrong key or modified ciphertext. |
+| Relay regression | The 0.1.9v bundled server timed out on a waiting-room heartbeat. The updated relay tests cover heartbeat and slot cleanup along with pairing, transfer and reconnect. `go vet` and three race-enabled runs passed. |
+| Installer | The 0.1.10 DMG passed integrity and strict app-signature checks. The mounted app contains both ARM64 network helpers, the updated Settings resources and all 9,463 paths from the 0.1.9 bundle. |
+| Availability | The installer is in the shared release folder and the private GitHub release. Internet Relay requires a reachable HTTPS server configured by the user. [GitHub release](https://github.com/kvianAR/Rakshak-0.1.1v-NST/releases/tag/v0.1.10) |
+| Device QA | Window quit, hide and reopen, explicit stop, service recovery and two-Mac clipboard checks are pending. [Manual test matrix](MANUAL-QA.md) |
+
+[Architecture](ARCHITECTURE.md) · [Install and build](RELEASE.md)
